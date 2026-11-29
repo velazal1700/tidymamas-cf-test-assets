@@ -1,1 +1,0 @@
-import{K as e}from"./index-BPOS_vaT.js";var t=e({type:`function`});export{t};
