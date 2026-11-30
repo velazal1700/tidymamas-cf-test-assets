@@ -1,1 +1,0 @@
-import{pt as e}from"./index-D3fn_OUT.js";var t=e({type:`function`});export{t};
