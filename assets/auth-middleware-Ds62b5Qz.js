@@ -1,1 +1,0 @@
-import{pt as e}from"./index-CXFojSn4.js";var t=e({type:`function`});export{t};
