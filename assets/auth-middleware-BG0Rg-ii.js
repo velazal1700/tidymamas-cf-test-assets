@@ -1,1 +1,0 @@
-import{pt as e}from"./index-BRuo_Joy.js";var t=e({type:`function`});export{t};
