@@ -1,0 +1,1 @@
+import{pt as e}from"./index-B7k2DPDM.js";var t=e({type:`function`});export{t};
