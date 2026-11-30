@@ -1,1 +1,0 @@
-import{pt as e}from"./index-CIM17mSb.js";var t=e({type:`function`});export{t};
