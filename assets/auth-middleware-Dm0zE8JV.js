@@ -1,1 +1,0 @@
-import{pt as e}from"./index-BPt_ROSZ.js";var t=e({type:`function`});export{t};
