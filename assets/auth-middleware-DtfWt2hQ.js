@@ -1,1 +1,0 @@
-import{pt as e}from"./index-CisLhDL3.js";var t=e({type:`function`});export{t};
