@@ -1,0 +1,1 @@
+import{pt as e}from"./index-CRygh6k2.js";var t=e({type:`function`});export{t};
