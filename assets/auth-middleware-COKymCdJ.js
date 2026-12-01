@@ -1,0 +1,1 @@
+import{pt as e}from"./index-DuaIN8kA.js";var t=e({type:`function`});export{t};
