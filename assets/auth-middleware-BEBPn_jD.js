@@ -1,1 +1,0 @@
-import{pt as e}from"./index-Dbk8i11I.js";var t=e({type:`function`});export{t};
