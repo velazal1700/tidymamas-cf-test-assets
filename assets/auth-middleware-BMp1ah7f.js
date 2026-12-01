@@ -1,1 +1,0 @@
-import{pt as e}from"./index-DiBOt-hh.js";var t=e({type:`function`});export{t};
