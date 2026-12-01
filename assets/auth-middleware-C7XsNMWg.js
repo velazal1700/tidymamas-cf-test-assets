@@ -1,1 +1,0 @@
-import{pt as e}from"./index-5Ze50-KL.js";var t=e({type:`function`});export{t};
