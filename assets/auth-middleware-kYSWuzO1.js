@@ -1,0 +1,1 @@
+import{pt as e}from"./index-BElr6kdw.js";var t=e({type:`function`});export{t};

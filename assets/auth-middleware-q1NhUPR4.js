@@ -1,1 +1,0 @@
-import{pt as e}from"./index-VIGVvW_Y.js";var t=e({type:`function`});export{t};
