@@ -1,1 +1,0 @@
-import{pt as e}from"./index-B5FleSUW.js";var t=e({type:`function`});export{t};
