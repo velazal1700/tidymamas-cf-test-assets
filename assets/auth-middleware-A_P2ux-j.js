@@ -1,0 +1,1 @@
+import{pt as e}from"./index-CTYJO4mE.js";var t=e({type:`function`});export{t};
