@@ -1,0 +1,1 @@
+import{pt as e}from"./index-S3kBpEVc.js";var t=e({type:`function`});export{t};
