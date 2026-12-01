@@ -1,0 +1,1 @@
+import{pt as e}from"./index-C4VMblPO.js";var t=e({type:`function`});export{t};
