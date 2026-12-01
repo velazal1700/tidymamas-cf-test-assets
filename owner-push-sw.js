@@ -16,13 +16,10 @@ self.addEventListener("push", (event) => {
       data: { url: d.url || "/admin" },
     }),
   ];
-  if (typeof d.badge === "number" && self.navigator.setAppBadge) {
-    tasks.push(
-      (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(
-        () => {},
-      ),
-    );
-  }
+  /* Pushes no longer stamp an icon badge (Alex, Dec 1 2026): the broad
+     owner total landed on the JARVIS icon, where no list backs it. The
+     JARVIS icon now badges only JARVIS's own alerts, and the HQ count
+     rides the JARVIS Business tab / the HQ app's own icon sync. */
   event.waitUntil(Promise.all(tasks));
 });
 self.addEventListener("notificationclick", (event) => {
