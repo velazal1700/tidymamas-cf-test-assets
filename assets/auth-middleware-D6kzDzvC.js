@@ -1,1 +1,0 @@
-import{pt as e}from"./index-DNAj_dry.js";var t=e({type:`function`});export{t};
