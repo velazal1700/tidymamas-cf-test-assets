@@ -1,1 +1,0 @@
-import{pt as e}from"./index-DbPXe-tX.js";var t=e({type:`function`});export{t};
