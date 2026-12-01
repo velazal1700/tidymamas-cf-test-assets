@@ -1,0 +1,1 @@
+import{pt as e}from"./index-DjiAs2hT.js";var t=e({type:`function`});export{t};
