@@ -1,0 +1,1 @@
+import{pt as e}from"./index-D38hYlcN.js";var t=e({type:`function`});export{t};
