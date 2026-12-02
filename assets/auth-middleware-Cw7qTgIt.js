@@ -1,1 +1,0 @@
-import{pt as e}from"./index-CLqnSm5B.js";var t=e({type:`function`});export{t};
