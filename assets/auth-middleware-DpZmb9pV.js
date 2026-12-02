@@ -1,0 +1,1 @@
+import{pt as e}from"./index-DH_OT7c8.js";var t=e({type:`function`});export{t};
