@@ -1,0 +1,1 @@
+import{vt as e}from"./index-BrKqnrrq.js";var t=e({type:`function`});export{t};
