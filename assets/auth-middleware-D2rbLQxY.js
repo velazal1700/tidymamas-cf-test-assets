@@ -1,0 +1,1 @@
+import{mt as e}from"./index-CIFzfh54.js";var t=e({type:`function`});export{t};
