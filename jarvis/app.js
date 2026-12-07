@@ -3,7 +3,7 @@ import {createWorkbenches} from './orbit-workbench.js';
 import {bindInstruments,instrumentPanel,instrumentAction,bindInstrumentPanel} from './orbit-instruments.js';
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
-import * as ownerData from './demo-data.js';
+import * as ownerData from './orbit-owner-bridge.js';
 import {sectors,sectorAt,orbitMenu,renderSector,orbitDial,desktopHeader,desktopMetrics,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
 import {createOrbitSystem} from './orbit-system.js';
 const {records,live}=ownerData;
@@ -19,7 +19,7 @@ const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem('jarvis-' + key)) ?? fallback; }
   catch { return fallback; }
 };
-const save = (key, value) => localStorage.setItem('jarvis-' + key, JSON.stringify(value));
+const save = (key, value) => {try{localStorage.setItem('jarvis-' + key, JSON.stringify(value));}catch{}};
 const state = {
   design:theme('design'), biz:theme('biz'), ws:'home', panel:'overview',
   offline:read('offline',false), haptic:read('haptic',true), motion:read('motion',true),
@@ -38,7 +38,7 @@ const icon = (name, size = 18) => '<svg width="'+size+'" height="'+size+'" viewB
 const label = id => business.find(x=>x[0]===id)?.[1] || workspaces.find(x=>x[0]===id)?.[1] || id;
 const offline = () => state.offline || !navigator.onLine;
 const pending = () => ownerData.orbitAttention;
-const click = (action, text, cls='', extra='') => '<button type="button" class="'+cls+'" data-action="'+action+'" '+extra+'>'+text+'</button>';
+const click = (action, text, cls='', extra='') => '<button type="button" class="'+cls+'" data-action="'+escape(action)+'" '+extra+'>'+text+'</button>';
 const arrow = icon('arrow',16);
 const wave = (count=34) => '<span class="wave" aria-hidden="true">'+Array.from({length:count},(_,i)=>'<i style="--h:'+Math.round(5+Math.abs(Math.sin(i*1.37)*Math.cos(i*.21))*32)+'px;--i:'+i+'"></i>').join('')+'</span>';
 const tile = (id,name,value,hint,symbol,tone='') => click('detail:'+id,'<span class="tile-top"><span class="tile-icon">'+icon(symbol)+'</span>'+arrow+'</span><strong>'+value+'</strong><span>'+name+'</span><small>'+hint+'</small>','glass tile '+tone);
@@ -720,7 +720,7 @@ phoneOrbit.addEventListener('change',()=>{if(orbitLayout===null&&orbitEnabled())
 // Muse's owner-gated projection can update the existing shell without resetting bearing.
 let sectorRefreshPending=false;
 const refreshSectors=()=>{
-  if(!sectorRefreshPending||activePinch||orbitDrag||orbitPlace||orbitEdit||layer.open)return;
+  if(ownerData.ownerLocked()||document.hidden||!sectorRefreshPending||activePinch||orbitDrag||orbitPlace||orbitEdit||layer.open)return;
   sectorRefreshPending=false;
   render();
 };
@@ -913,6 +913,7 @@ function stepOrbit(direction){
 }
 
 function render() {
+  if(ownerData.ownerLocked())return;
   const biz = state.ws==='tidymamas';
   const id = biz?state.biz:state.design;
   const mode=(biz?bizThemes:appThemes)[id-1];
@@ -1036,6 +1037,7 @@ function sharedRecordPanel(record,origin){
 }
 let currentDetail = '';
 function detail(id,refresh=false) {
+  if(ownerData.ownerLocked())return;
   const [key,sub,index] = id.split('/');
   let title = '', content = '';
   if(key==='search') {
@@ -1473,6 +1475,7 @@ if('serviceWorker' in navigator) {
 // end service worker registration
 sampleSignals();
 fromURL();
+ownerData.startOwnerRefresh();
 flush();
 setInterval(updateAtlasClock,1000);
 setInterval(orbitUpdateReadings,1000);
