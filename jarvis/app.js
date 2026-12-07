@@ -1,9 +1,11 @@
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
 import * as ownerData from './demo-data.js';
-import {sectors,sectorAt,orbitMenu,renderSector,moduleDetail,bindCalculator} from './orbit-sectors.js';
+import {sectors,sectorAt,orbitMenu,renderSector,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
+import {createOrbitSystem} from './orbit-system.js';
 const {alerts,records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
+const orbitSystem=createOrbitSystem({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),announce:message=>notify(message)});
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $('#app'), layer = $('#layer'), toast = $('#toast');
@@ -575,8 +577,8 @@ function orbitMarkup(scene) {
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
     orbitMenu(click,icon)+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
-    '<div class="orbit-cockpit" data-orbit-x="0">'+scene+'</div>'+
-    sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI())).join('')+
+    '<div class="orbit-cockpit" data-orbit-x="0">'+scene+orbitSystem.panel(sectors[0])+'</div>'+
+    sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI(),orbitSystem.panel(s))).join('')+
     orbitList().filter(item=>Object.hasOwn(orbitWidgets,item.type)).map(orbitCard).join('')+'</div></div></section>';
 }
 function orbitUpdateReadings() {
@@ -602,6 +604,7 @@ function orbitPosition(view) {
     sectorHeight=Math.max(sectorHeight,node.offsetHeight);
   }
   const active=sectorAt(midpoint,orbitSize);
+  orbitSystem.navigate(active.id);
   const menu=$('.orbit-sector-menu');
   if(menu){
     if(menu.dataset.active!==active.id){
@@ -673,7 +676,7 @@ const refreshSectors=()=>{
   sectorRefreshPending=false;
   render();
 };
-window.addEventListener('jarvis:orbit-feeds',()=>{sectorRefreshPending=true;refreshSectors();});
+window.addEventListener('jarvis:orbit-feeds',()=>{orbitSystem.feedsChanged();sectorRefreshPending=true;refreshSectors();});
 layer.addEventListener('close',()=>queueMicrotask(refreshSectors));
 function setOrbitZoom(view,requested,focal=view.clientWidth/2,world=(view.scrollLeft+focal)/orbitZoom()) {
   orbitZooms[state.ws]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
@@ -876,6 +879,7 @@ function render() {
     (biz&&id===1?'<div class="business-aerial-credit"><a href="https://commons.wikimedia.org/wiki/File:Downtown_Cleveland_Aerial_II_(17066692698).jpg">Aerial photo: formulanone</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a> · Blue tint and crop</div>':'')+
     (voiceDockVisible()?voiceDock():'')+'</div>';
   syncVoiceDock();
+  orbitSystem.bind(app);
   orbitInit();
   updateBusinessMapLabels();
   updateAtlasClock();
@@ -911,7 +915,9 @@ let currentDetail = '';
 function detail(id,refresh=false) {
   const [key,sub,index] = id.split('/');
   let title = '', content = '';
-  if(key==='orbit-module') {
+  if(key==='orbit-system') {
+    const module=orbitSystem.detail(sub,index);if(!module)return;({title,content}=module);
+  } else if(key==='orbit-module') {
     const module=moduleDetail(sub,ownerData,sectorUI());
     if(!module)return;
     ({title,content}=module);
@@ -1032,6 +1038,13 @@ document.addEventListener('click',async e=>{
   const arg=args.join(':');
   if(kind!=='voice') detent();
   switch(kind) {
+    case 'orbit-ack': orbitSystem.ack(arg); break;
+    case 'orbit-related': {
+      const [target,module]=arg.split('/');
+      const tab=$('[data-sector-tab="'+target+'"]');if(tab)tab.click();
+      if(Object.hasOwn(definitions,module))detail('orbit-module/'+module);
+      break;
+    }
     case 'orbit-sector': {
       const sector=sectors.find(s=>s.id===arg),view=$('.orbit-view');
       if(sector&&view){
