@@ -3,7 +3,7 @@ const cachePrefix = 'jarvis-demo:' + base.pathname + ':';
 const cacheName = cachePrefix + 'v22-orbit';
 const entry = new URL('index.html', base).href;
 const assets = [
-  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css',
+  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js',
   'hud/cleveland-command.webp', 'hud/cleveland-business.webp', 'hud/cleveland-aerial-background.webp',
   ...['j', 'b'].flatMap(group => [1, 2, 3, 4, 5].map(index => 'hud/' + group + index + '.webp'))
 ].map(path => new URL(path, base).href);
@@ -19,6 +19,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
+  if (event.request.mode !== 'navigate' && !assets.includes(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     try {

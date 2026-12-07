@@ -1,0 +1,62 @@
+// Read-only projection of the existing authenticated app CommandResult contract.
+// Muse supplies invoke(command), using the owner gate and existing signed bridge.
+// Never put an RPC hash, credential, private data cache or direct worker URL here.
+const accepted=new Set(['connected','setup_required','reauthenticate','unavailable','rejected']);
+export function unwrapOrbitResult(raw){
+  if(raw&&typeof raw==='object'&&Object.hasOwn(raw,'result')){
+    if(raw.error!==null&&raw.error!==undefined&&raw.error!==false&&raw.error!=='')return {state:'unavailable'};
+    raw=raw.result;
+  }
+  return raw&&accepted.has(raw.state)?raw:{state:'unavailable'};
+}
+const list=v=>Array.isArray(v)?v:null;
+const str=v=>typeof v==='string'?v:'';
+const line=(title,detail='',status='')=>({title:str(title),detail:str(detail),status:str(status)});
+const flag=v=>v===true||v===1;
+const active=v=>typeof v==='string'&&v.toUpperCase()==='PENDING';
+const source='Owner command bridge';
+const result=(response,rows,label,value=null,unit='count')=>({state:'connected',source,observedAt:str(response.observedAt),rows,label,value,unit});
+const unavailable=(state='unavailable')=>({state,source});
+const project=(target,response,ids,fn)=>{
+  if(response.state!=='connected'){for(const id of ids)target[id]=unavailable(response.state);return;}
+  try{const feeds=fn(response.data,response);for(const id of ids)target[id]=feeds[id]||unavailable();}catch{for(const id of ids)target[id]=unavailable();}
+};
+const fromRows=(r,items,label,map)=>Array.isArray(items)?result(r,items.map(map),label,items.length):unavailable();
+const entryLine=e=>line(e.title,e.kind,e.status);
+export const bridgeFeedIds=['neural','agents','missions','approvals','memory','sentinel','connectors','tasks','automations','social','family','vehicles','pets','work','factory','expansion','notes','muse','playbook'];
+export async function refreshOrbitFeeds(invoke){
+  const out=Object.create(null);
+  const fetchCommand=async command=>{try{return unwrapOrbitResult(await invoke(command));}catch{return unavailable();}};
+  if(typeof invoke!=='function'){for(const id of bridgeFeedIds)out[id]=unavailable('setup_required');return out;}
+  const [core,state,social,entries,muse,ai,workflow]=await Promise.all([
+    {operation:'core.state'},{operation:'state.read'},{operation:'social.read'},{operation:'entries.list'},{operation:'muse.status'},{operation:'ai.status'},{operation:'core.workflow.list'}
+  ].map(fetchCommand));
+  project(out,core,['agents','missions','approvals','memory','sentinel'],(d,r)=>{
+    const s=d?.state??{};
+    const approvals=list(s.approvals)?.filter(a=>active(a.status));
+    const memory=list(s.memory)?.filter(m=>!m.archivedAt);
+    return {
+      agents:fromRows(r,list(d?.agents)?[...new Set(d.agents)]:null,'Reported agent roles · not active agents',a=>line(a)),
+      missions:fromRows(r,s.missions,'Recorded missions',m=>line(m.title,m.business,m.status)),
+      approvals:fromRows(r,approvals,'Pending owner approvals',a=>line(a.title,'Owner decision required',a.status)),
+      memory:fromRows(r,memory,'Unarchived memory records',m=>line(m.category,m.source,m.verified?'Verified':'Unverified')),
+      sentinel:fromRows(r,s.incidents,'Recorded incidents · not a health score',i=>line('Incident '+i.id,str(i.timestamp),i.status))
+    };
+  });
+  project(out,state,['tasks','automations','connectors'],(d,r)=>({
+    tasks:fromRows(r,list(d?.tasks)?.filter(t=>!flag(t.completed)),'Open recorded tasks',t=>line(t.title,t.due_date,t.priority)),
+    automations:fromRows(r,list(d?.automations)?.filter(a=>flag(a.enabled)),'Enabled automations · not running jobs',a=>line(a.name,'','Enabled')),
+    connectors:fromRows(r,d?.integrations,'Reported integrations',i=>line(i.name,i.lastSuccessAt,i.status))
+  }));
+  project(out,social,['social'],(d,r)=>({social:fromRows(r,list(d?.platforms)?.filter(p=>p.state==='connected'),'Connected platform records',p=>line(p.name,p.brandName,p.state))}));
+  project(out,entries,['family','vehicles','pets','work','factory','expansion','notes'],(d,r)=>{
+    const e=list(d?.entries);
+    const kinds={family:'family',vehicles:'vehicle',pets:'pet',work:'work-log',factory:'biz-factory',expansion:'biz-goal',notes:'knowledge'};
+    return Object.fromEntries(Object.entries(kinds).map(([id,kind])=>[id,fromRows(r,e?.filter(x=>x.kind===kind),'Recorded '+kind+' entries',entryLine)]));
+  });
+  // A connected bridge response is not proof that the Muse provider itself is online.
+  project(out,muse,['muse'],(d,r)=>({muse:result(r,[],'Muse status response received · provider state not inferred')}));
+  project(out,ai,['neural'],(d,r)=>({neural:typeof d?.connectionStatus==='string'?result(r,[line(d.provider?.name,'AI provider',d.connectionStatus)],'Reported AI connection · '+d.connectionStatus):unavailable()}));
+  project(out,workflow,['playbook'],(d,r)=>({playbook:result(r,[],'Workflow library response received · count not inferred')}));
+  return out;
+}

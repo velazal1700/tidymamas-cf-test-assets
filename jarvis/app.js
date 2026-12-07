@@ -662,6 +662,15 @@ document.addEventListener('scroll',event=>{
   });
 },true);
 window.addEventListener('resize',orbitInit);
+// Muse's owner-gated projection can update the existing shell without resetting bearing.
+let sectorRefreshPending=false;
+const refreshSectors=()=>{
+  if(!sectorRefreshPending||activePinch||orbitDrag||orbitPlace||orbitEdit||layer.open)return;
+  sectorRefreshPending=false;
+  render();
+};
+window.addEventListener('jarvis:orbit-feeds',()=>{sectorRefreshPending=true;refreshSectors();});
+layer.addEventListener('close',()=>queueMicrotask(refreshSectors));
 function setOrbitZoom(view,requested,focal=view.clientWidth/2,world=(view.scrollLeft+focal)/orbitZoom()) {
   orbitZooms[state.ws]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
@@ -1291,4 +1300,5 @@ fromURL();
 flush();
 setInterval(updateAtlasClock,1000);
 setInterval(orbitUpdateReadings,1000);
+setInterval(refreshSectors,1000);
 setInterval(refreshDockWeather,60000);
