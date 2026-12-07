@@ -1,0 +1,8 @@
+/* Workbench and optional instrument preferences only. Default orbit layout is unchanged. */
+.wb-page{display:grid;gap:12px;min-width:0}.wb-page .upgrade-panel{display:grid;gap:8px;min-width:0}.wb-page h3,.wb-page h4{margin:0}.wb-value{font:700 28px ui-monospace,monospace;color:#d9f6ff}.wb-links,.wb-table-tools{display:flex;flex-wrap:wrap;gap:8px}.wb-table-tools label,.wb-editor label,.wb-page>label{display:grid;gap:5px;flex:1 1 130px;font:12px system-ui}.wb-page input:not([type=checkbox]),.wb-page select,.wb-page textarea{width:100%;min-width:0;box-sizing:border-box;background:#071d30;border:1px solid #347ba0;border-radius:6px;color:#e7f8ff;padding:9px;font:inherit}.wb-editor{display:grid;gap:8px}.wb-editor label:has(input[type=checkbox]){display:flex;align-items:center}.wb-page .expanded-row{overflow-wrap:anywhere;gap:8px}.wb-page .chips{flex-wrap:wrap}.wb-directory{grid-column:1/-1}.ji-list{display:grid;gap:6px}.ji-item{flex-wrap:wrap}.ji-item>div:first-child{flex:1 1 140px}.ji-item .chips{flex:1 1 230px}.ji-item small{display:block}.ji-item[hidden],#app [data-ji-hidden]{display:none!important}
+#app [data-ji-size=S]{font-size:85%;min-height:0;padding-block:4px}
+#app [data-ji-size=L]{font-size:115%;min-height:52px;padding-block:12px}
+#app [data-ji-size=S] :is(strong,small,em){font-size:.85em}
+#app [data-ji-size=L] :is(strong,small,em){font-size:1.12em}
+#app [data-ji-paused],#app [data-ji-paused] *,#app [data-ji-offscreen],#app [data-ji-offscreen] *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.wb-page *{scroll-behavior:auto!important;animation:none!important}}

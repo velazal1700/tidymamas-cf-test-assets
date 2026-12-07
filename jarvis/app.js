@@ -1,4 +1,6 @@
 import {renderCoreDesktop} from './core-desktop.js';
+import {createWorkbenches} from './orbit-workbench.js';
+import {bindInstruments,instrumentPanel,instrumentAction,bindInstrumentPanel} from './orbit-instruments.js';
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
 import * as ownerData from './demo-data.js';
@@ -7,6 +9,7 @@ import {createOrbitSystem} from './orbit-system.js';
 const {records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
 const orbitSystem=createOrbitSystem({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),announce:message=>notify(message)});
+const workbenches=createWorkbenches({owner:ownerData,definitions,sectors,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),notify:message=>notify(message),offline:()=>offline()});
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $('#app'), layer = $('#layer'), toast = $('#toast');
@@ -152,7 +155,7 @@ const descriptions = {
 function workspacePage() {
   const ws = state.ws;
   const extra = ws==='capital'?forecast():ws==='operations'?routeForecast():ws==='intelligence'?alertWidget():ws==='muse'?'<div class="detail-stack">'+click('detail:orbit-module/muse','Inspect Muse connection','mini')+commandForm()+'</div>':ws==='command'?commandForm():ws==='settings'?preferences():'';
-  return '<div class="workspace-grid"><section class="glass workspace-intro"><span class="eyebrow"><i class="signal"></i> '+status()+'</span><h2>'+label(ws)+'</h2><p>'+descriptions[ws]+'</p></section>'+extra+(records[ws]?'<section class="glass record-widget">'+titlebar(label(ws)+' activity','Workspace records',click('detail:workspace/'+ws,'Full view '+arrow,'mini open-widget'))+listRows(ws)+'</section>':'')+'</div>';
+  return '<div class="workspace-grid"><section class="glass workspace-intro"><span class="eyebrow"><i class="signal"></i> '+status()+'</span><h2>'+label(ws)+'</h2><p>'+descriptions[ws]+'</p></section>' +extra+workbenches.directory(ws)+(records[ws]?'<section class="glass record-widget">'+titlebar(label(ws)+' activity','Workspace records',click('detail:workspace/'+ws,'Full view '+arrow,'mini open-widget'))+listRows(ws)+'</section>':'')+'</div>';
 }
 const appearancePresets={
   mint:['Ion mint','#89ffa7'],cyan:['Arc cyan','#60dcff'],amber:['Amber','#ffbb72'],
@@ -526,11 +529,13 @@ function toggleDockVoice() {
 const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
-const orbitZooms={};
+const orbitZooms=read('device-zoom-v1',{});
+const zoomKey=ws=>(phoneOrbit.matches?'phone:':'desktop:')+ws;
+const savedZoom=ws=>{const n=orbitZooms[zoomKey(ws)];return typeof n==='number'&&Number.isFinite(n)&&n>=.18&&n<=1.4?n:undefined;};
 const phoneOrbit=matchMedia('(max-width: 700px)');
 let orbitLayout=read('orbit-layout',null);
 const stackedOrbit=()=>orbitLayout==='stacked'||(orbitLayout===null&&phoneOrbit.matches);
-const orbitZoom=()=>stackedOrbit()?1:orbitZooms[state.ws]??(window.innerWidth<430?0.78:1);
+const orbitZoom=()=>stackedOrbit()?1:savedZoom(state.ws)??(window.innerWidth<430?0.78:1);
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -582,7 +587,7 @@ function orbitMarkup(scene) {
     '<span class="orbit-zoom-tools">'+click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
     click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+'</span>'+
-    click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
+    click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('detail:instrument-layout','Customize','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
     '<div class="orbit-sector-navigation">'+click('orbit-step:-1','‹','mini orbit-step','aria-label="Previous orbit desktop"')+orbitMenu(click,icon)+click('orbit-step:1','›','mini orbit-step','aria-label="Next orbit desktop"')+'</div>'+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0"><div class="md-bridge-frame orbit-core-frame">'+
@@ -689,7 +694,7 @@ function orbitPosition(view) {
 function orbitInit() {
   const view=$('.orbit-view');
   if(!view) return;
-  if(!stackedOrbit())orbitZooms[state.ws]=Math.max(orbitMinZoom(view),orbitZoom());
+  if(!stackedOrbit())orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),orbitZoom());
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=(orbitSize+(orbitViews[state.ws]??0))*orbitZoom()-view.clientWidth/2;
   orbitPosition(view);
@@ -701,7 +706,7 @@ document.addEventListener('scroll',event=>{
   if(orbitFrame) cancelAnimationFrame(orbitFrame);
   orbitFrame=requestAnimationFrame(()=>{
     if(!view.isConnected) return;
-    const scale=orbitZooms[view.dataset.orbitWorkspace]??1;
+    const scale=stackedOrbit()?1:(savedZoom(view.dataset.orbitWorkspace)??1);
     const span=orbitSize*scale;
     const midpoint=view.scrollLeft+view.clientWidth/2;
     if(midpoint<span*.5) view.scrollLeft+=span;
@@ -719,10 +724,12 @@ const refreshSectors=()=>{
   sectorRefreshPending=false;
   render();
 };
-window.addEventListener('jarvis:orbit-feeds',()=>{orbitSystem.feedsChanged();sectorRefreshPending=true;refreshSectors();});
+window.addEventListener('jarvis:orbit-feeds',()=>{orbitSystem.feedsChanged();workbenches.observe();sectorRefreshPending=true;refreshSectors();});
 layer.addEventListener('close',()=>queueMicrotask(refreshSectors));
 function setOrbitZoom(view,requested,focal=view.clientWidth/2,world=(view.scrollLeft+focal)/orbitZoom()) {
-  orbitZooms[state.ws]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
+  if(stackedOrbit())return;
+  orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
+  try{save('device-zoom-v1',orbitZooms);}catch{}
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=world*orbitZoom()-focal;
   orbitViews[state.ws]=orbitWrap((view.scrollLeft+view.clientWidth/2)/orbitZoom());
@@ -958,6 +965,8 @@ function render() {
     (voiceDockVisible()?voiceDock():'')+'</div>';
   syncVoiceDock();
   orbitSystem.bind(app);
+  bindInstruments(app,state.ws,sceneId()+'-'+state.panel);
+  workbenches.observe();
   orbitInit();
   updateBusinessMapLabels();
   updateAtlasClock();
@@ -967,7 +976,7 @@ function routeForecast(expanded=false) {
   return '<section class="glass forecast">'+titlebar('Route forecast','Today’s Cleveland route',expanded?'':click('detail:routes','Full view '+arrow,'mini open-widget'))+'<div class="forecast-value"><strong>'+stopsText()+'</strong><span>'+(live.todayWindow||'No cleans today')+'</span></div>'+chart(expanded,true)+'</section>';
 }
 function preferences() {
-  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+'</section>';
+  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+click('detail:instrument-layout','Instrument customization','mini')+'</section>';
 }
 function setting(key,name,desc,on) {
   return click('toggle:'+key,'<span><strong>'+name+'</strong><small>'+desc+'</small></span><i class="switch '+(on?'on':'')+'"></i>','setting','role="switch" aria-checked="'+on+'"');
@@ -1043,9 +1052,11 @@ function detail(id,refresh=false) {
   } else if(key==='orbit-system') {
     const module=orbitSystem.detail(sub,index,id.split('/')[3]);if(!module)return;({title,content}=module);
   } else if(key==='orbit-module') {
-    const module=moduleDetail(sub,ownerData,sectorUI());
-    if(!module)return;
-    ({title,content}=module);
+    const legacy=moduleDetail(sub,ownerData,sectorUI());
+    if(!legacy)return;
+    ({title,content}=workbenches.detail(sub,legacy));
+  } else if(key==='instrument-layout') {
+    title='Instrument customization';content=instrumentPanel(sectorUI());
   } else if(key==='orbit-library') {
     title='Widgets';
     content=orbitLibrary();
@@ -1126,6 +1137,8 @@ function detail(id,refresh=false) {
   currentDetail=id;
   layer.innerHTML='<div class="detail-shell"><header class="detail-header"><div><span class="eyebrow">JARVIS 5026 / FULL VIEW</span><h2 id="detail-title">'+title+'</h2></div><div class="chips">'+(detailHistory.length?click('back','Back','mini'):'')+click('close',icon('close'),'mini close','aria-label="Close full view"')+'</div></header><div class="detail-content">'+content+'</div></div>';
   bindCalculator(layer);
+  workbenches.bind(layer);
+  bindInstrumentPanel(layer);
   if(!layer.open) layer.showModal();
   if(key==='search')paintOrbitSearch();
   if(!refresh) ($('[data-jarvis-search]',layer)||$('.close',layer)).focus();
@@ -1143,6 +1156,8 @@ document.addEventListener('click',async e=>{
   const [kind,...args]=button.dataset.action.split(':');
   const arg=args.join(':');
   if(kind!=='voice') detent();
+  if(kind.startsWith('wb-')){await workbenches.action(kind,arg);return;}
+  if(kind.startsWith('ji-')){if(instrumentAction(kind,arg)){render();if(layer.open)detail('instrument-layout',true);}return;}
   switch(kind) {
     case 'orbit-ack': orbitSystem.ack(arg); break;
     case 'orbit-related': {
