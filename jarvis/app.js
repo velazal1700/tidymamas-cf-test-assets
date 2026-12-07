@@ -565,6 +565,7 @@ function orbitMarkup(scene) {
     '<div class="orbit-toolbar"><span class="orbit-bearing">000°</span><span class="orbit-prompt" role="status">'+prompt+'</span>'+
     click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
+    click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
     orbitMenu(click,icon)+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
@@ -1031,6 +1032,18 @@ document.addEventListener('click',async e=>{
         orbitViews[state.ws]=sector.x;
         view.scrollLeft=target*scale-view.clientWidth/2;
         orbitPosition(view);
+      }
+      break;
+    }
+    case 'orbit-fit': {
+      const view=$('.orbit-view');
+      if(view){
+        const active=sectorAt((view.scrollLeft+view.clientWidth/2)/orbitZoom(),orbitSize);
+        const width=active.id==='front'?$('.orbit-cockpit',view).offsetWidth:1180;
+        const fit=Math.max(orbitMinZoom(view),Math.min(1,(view.clientWidth-8)/width));
+        const mid=(view.scrollLeft+view.clientWidth/2)/orbitZoom();
+        const target=active.x+Math.round((mid-active.x)/orbitSize)*orbitSize;
+        setOrbitZoom(view,Math.abs(orbitZoom()-fit)<.025?1.15:fit,view.clientWidth/2,target);
       }
       break;
     }

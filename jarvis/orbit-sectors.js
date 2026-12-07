@@ -150,7 +150,7 @@ export const sectors = [
     ],
     "featured": [
       "revenue",
-      "capital-flow",
+      "finance",
       "businesses",
       "payroll",
       "expansion",
@@ -292,6 +292,7 @@ export const definitions = {
   command:['Command Center','terminal','detail:command'], missions:['Autonomous Mission Control','target'], tasks:['Task Grid','inbox'], factory:['Factory Operations','layers'], production:['Production Pipeline','layers'], resources:['Resource Management','sliders'], logistics:['Operations Logistics','route'], routes:['Route & Deployment','route','detail:routes'], assignments:['Team Assignments','users'], performance:['Performance Analytics','chart'], playbook:['Automation Playbook','layers'], 'operations-settings':['Operations Settings','settings','ws:settings'],
   workforce:['Workforce Command','users'], approvals:['Approval Center','inbox'], automations:['Automation Lattice','settings'], social:['Social Broadcast','share'], hiring:['Hiring Pipeline','users'], policy:['Policy Queue','inbox'], escalations:['Escalations','eye','detail:business/open'], collaboration:['Collaboration Flow','link'], reviews:['Performance Reviews','chart'], availability:['Crew Availability','calendar','detail:business/week'], publishing:['Social Scheduling','calendar','detail:business/social'],
   neural:['Neural Intelligence Core','activity'], agents:['AI Agent Universe','users'], muse:['Muse Intelligence Bridge','link'], simulator:['Future Simulator','chart','detail:forecast'], memory:['Infinite Memory Vault','layers'], twins:['Business Digital Twins','briefcase','biz:overview'], sentinel:['Sentinel Defense System','eye'], evolution:['Evolution Reactor','settings'], council:['AI Council Chamber','users'], connectors:['Universal Connector Gateway','link'], radar:['Opportunity Radar','target'],
+  finance:['Personal Finance','chart','ws:capital'],
   businesses:['Business Matrix','briefcase','biz:overview'], revenue:['Revenue Towers','chart','detail:business/money'], 'capital-flow':['Capital Flow','chart','detail:business/money'], payroll:['Payroll Core','users'], expansion:['Expansion Index','target'], margin:['Margin Analyzer','chart'], forecast:['Cash Forecast','chart','detail:forecast'], accounts:['Outstanding Accounts','inbox','detail:business/money'], subscriptions:['Subscription Health','clock'], payouts:['Payout Routing','chart'], growth:['Growth Signals','activity','detail:business/leads'], tax:['Tax Readiness','inbox'],
   family:['Family Calendar','calendar'], vehicles:['Vehicle Bay','route'], pets:['Pet Habitat','heart'], work:['Work Planner','briefcase'], calculator:['Calculator Core','sliders'], 'home-tasks':['Home Tasks','inbox'], maintenance:['Maintenance Alerts','settings'], notes:['Shared Notes','terminal'], supplies:['Supply Levels','layers'], routines:['Routine Engine','clock'], agenda:['Daily Agenda','calendar'], utilities:['Support Utilities','settings']
 };
@@ -323,6 +324,7 @@ const known=(live,records)=>({
 });
 const states=new Set(['connected','setup_required','unavailable','reauthenticate','rejected']);
 export function getFeed(id,owner){
+  if(id==='finance')return getFeed('personal-finance',owner);
   const baseFeeds=known(owner?.live||{},owner?.records||{});
   const base=Object.hasOwn(baseFeeds,id)?baseFeeds[id]:null;
   const hasRows=({routes:'bookings',availability:'week',escalations:'open'})[id];
@@ -345,13 +347,21 @@ export function sectorAt(world,size=7800){
 export function orbitMenu(click,icon){
   return '<nav class="orbit-sector-menu" aria-label="360 degree sections">'+sectors.map(s=>click('orbit-sector:'+s.id,icon(s.icon,16)+'<span>'+(s.shortName||s.name)+'</span>','orbit-sector-tab','data-sector-tab="'+s.id+'"')).join('')+'</nav>';
 }
-const art={
-  operations:'<path d="M20 100H80L110 55H180L210 100H280M80 100L110 145H180L210 100"/><circle cx="80" cy="100" r="10"/><circle cx="150" cy="55" r="10"/><circle cx="150" cy="145" r="10"/><circle cx="220" cy="100" r="10"/>',
-  human:'<circle cx="150" cy="62" r="24"/><path d="M100 155V125Q100 90 150 90T200 125V155M55 105V83Q55 65 80 65M245 105V83Q245 65 220 65"/><circle cx="75" cy="42" r="15"/><circle cx="225" cy="42" r="15"/>',
-  nexus:'<path d="M150 155V52Q138 19 112 36Q85 20 68 53Q38 60 45 92Q29 120 58 137Q82 158 104 139Q127 169 150 155Q173 169 196 139Q218 158 242 137Q271 120 255 92Q262 60 232 53Q215 20 188 36Q162 19 150 52M75 70L115 110 150 80 185 110 225 70M104 139L115 110 88 48M196 139L185 110 212 48"/><circle cx="115" cy="110" r="5"/><circle cx="185" cy="110" r="5"/>',
-  capital:'<path d="M45 155V80H92V155M108 155V42H191V155M207 155V99H255V155M25 155H275M125 60H174M125 80H174M125 100H174M125 120H174M60 100H78M60 120H78M222 115H240M222 135H240"/>',
-  life:'<path d="M60 100L150 24 240 100M78 88V155H222V88M130 155V112H170V155M95 100H120V126H95ZM180 100H205V126H180Z"/>'
+const art = {
+  operations: '<g stroke="#38bdf8" fill="rgba(14,165,233,0.16)"><ellipse cx="150" cy="144" rx="125" ry="26" stroke="#38bdf8" stroke-dasharray="6 4"/><polygon points="150,22 228,56 150,90 72,56" stroke-width="1.8" fill="rgba(56,189,248,0.22)"/><polygon points="72,56 150,90 150,142 72,108" fill="rgba(2,132,199,0.28)"/><polygon points="228,56 150,90 150,142 228,108" fill="rgba(56,189,248,0.14)"/><path d="M18 98H72M228 98H282M150 90V142" stroke="#7dd3fc" stroke-width="2"/><circle cx="150" cy="56" r="15" fill="rgba(251,146,60,0.35)" stroke="#fb923c"/><circle cx="72" cy="98" r="6" fill="#2effa8"/><circle cx="228" cy="98" r="6" fill="#2effa8"/></g>',
+  human: '<g stroke="#2dd4bf" fill="rgba(45,212,191,0.18)"><ellipse cx="150" cy="144" rx="125" ry="26" stroke="#2dd4bf" stroke-dasharray="6 4"/><circle cx="150" cy="52" r="21" stroke-width="2" fill="rgba(56,189,248,0.25)"/><path d="M102 144V114Q102 82 150 82T198 114V144" stroke-width="2"/><circle cx="72" cy="48" r="14"/><path d="M40 128V104Q40 80 72 80T102 104"/><circle cx="228" cy="48" r="14"/><path d="M198 128V104Q198 80 228 80T260 104"/><path d="M86 52H129M171 52H214" stroke="#fb923c" stroke-width="1.6" stroke-dasharray="4 3"/></g>',
+  capital: '<g stroke="#38bdf8" fill="rgba(14,165,233,0.18)"><ellipse cx="150" cy="146" rx="128" ry="24" stroke="#fbbf24" stroke-dasharray="6 4"/><rect x="44" y="72" width="46" height="74" rx="2"/><rect x="106" y="28" width="88" height="118" rx="2" fill="rgba(56,189,248,0.26)" stroke="#fbbf24" stroke-width="2"/><rect x="210" y="88" width="46" height="58" rx="2"/><path d="M150 12V28M122 48H178M122 68H178M122 88H178M122 108H178M56 90H78M56 110H78M222 106H244M222 126H244" stroke="#7dd3fc"/><path d="M22 146H278" stroke="#2effa8" stroke-width="2.2"/></g>',
+  life: '<g stroke="#60a5fa" fill="rgba(96,165,250,0.18)"><ellipse cx="150" cy="144" rx="125" ry="25" stroke="#60a5fa" stroke-dasharray="5 4"/><circle cx="150" cy="84" r="62" stroke="#38bdf8" stroke-dasharray="4 4"/><path d="M82 90L150 34L218 90" stroke="#fbbf24" stroke-width="2.2"/><path d="M98 80V142H202V80" stroke-width="2"/><rect x="134" y="104" width="32" height="38" fill="rgba(56,189,248,0.32)"/><rect x="108" y="94" width="20" height="20"/><rect x="172" y="94" width="20" height="20"/><circle cx="150" cy="22" r="5" fill="#2effa8"/></g>',
+  nexus: '<g stroke="#38bdf8" fill="rgba(56,189,248,0.18)"><ellipse cx="150" cy="146" rx="128" ry="25" stroke="#fb923c" stroke-dasharray="6 4"/><path d="M150 144V42Q136 12 108 28Q80 14 64 46Q34 54 42 88Q26 116 56 132Q80 152 102 134Q126 162 150 144Q174 162 198 134Q220 152 244 132Q274 116 258 88Q266 54 236 46Q220 14 192 28Q164 12 150 42Z" stroke-width="2"/><path d="M76 64L116 102L150 70L184 102L224 64M102 134L116 102L90 42M198 134L184 102L210 42" stroke="#fb923c" stroke-width="1.8"/><circle cx="150" cy="70" r="8" fill="#fb923c"/><circle cx="116" cy="102" r="5" fill="#6be5ff"/><circle cx="184" cy="102" r="5" fill="#6be5ff"/></g>',
 };
+const quickDockItems = [
+  ['orbit-sector:front','Core','command'],['orbit-sector:operations','Command','terminal'],['biz:overview','Business','briefcase'],
+  ['orbit-sector:capital','Businesses','layers'],['detail:orbit-module/factory','Factory','layers'],['detail:orbit-module/tasks','Tasks','inbox'],
+  ['detail:orbit-module/missions','Missions','target'],['orbit-sector:human','Workforce','users'],['detail:orbit-module/approvals','Approvals','eye'],
+  ['detail:orbit-module/automations','Automations','settings'],['detail:business/social','Social','share'],['detail:business/money','Finance','chart'],
+  ['detail:orbit-module/payroll','Paycheck','chart'],['orbit-sector:life','Family','heart'],['detail:orbit-module/vehicles','Vehicles','route'],
+  ['detail:orbit-module/pets','Pets','heart'],['detail:orbit-module/work','Work','briefcase'],['detail:orbit-module/calculator','Calculator','sliders'],
+];
 // Tabs are presentation only. Never infer task progress, agent activity, or health.
 const tabSets={
   operations:[['Overview',['missions','tasks','factory','routes']],['Missions',['missions']],['Tasks',['tasks','high-tasks']],['Factory',['factory','production']]],
@@ -371,18 +381,15 @@ function observedTrend(id,owner,escape){
   const series=values.slice(0,n);
   if(!series.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0))return '';
   const max=Math.max(1,...series);
-  return '<span class="orbit-spark" role="img" aria-label="'+escape('Recorded booked revenue by day in USD: '+series.map(usd).join(', '))+'">'+series.map(v=>'<i style="--h:'+Math.round(v/max*100)+'%" title="'+escape(usd(v))+'"></i>').join('')+'</span>';
+  return '<span class="orbit-spark md-spark" role="img" aria-label="'+escape('Recorded booked revenue by day in USD: '+series.map(usd).join(', '))+'">'+series.map(v=>'<i style="--h:'+Math.round(v/max*100)+'%" title="'+escape(usd(v))+'"></i>').join('')+'</span>';
 }
-function metric(id,owner,click,icon,escape){
+function metricCard(id,owner,click,icon,escape){
   const f=getFeed(id,owner),d=definitions[id];
-  return click('detail:orbit-module/'+id,
-    '<span class="orbit-metric-head">'+icon(d[1],18)+'<small>'+escape(d[0])+'</small><i class="orbit-dot" data-state="'+f.state+'" aria-hidden="true"></i></span>'+
-    '<span class="orbit-metric-body"><strong>'+escape(reading(f))+'</strong>'+observedTrend(id,owner,escape)+'</span>'+
-    '<em>'+escape(f.label)+'</em>','orbit-metric');
+  return click('detail:orbit-module/'+id,'<span class="md-kpi-ico">'+icon(d[1],18)+'</span><span class="md-kpi-body"><small>'+escape(d[0])+'</small><span class="md-kpi-reading"><strong>'+escape(reading(f))+'</strong><em>'+escape(f.label)+'</em></span></span>'+observedTrend(id,owner,escape),'md-kpi-card');
 }
 function sourceRow(id,owner,ui){
   const {click,escape}=ui,f=getFeed(id,owner);
-  return click('detail:orbit-module/'+id,'<span>'+escape(titleFor(id))+'</span><strong data-ok="'+(f.state==='connected')+'">'+escape(f.state.replaceAll('_',' '))+'</strong>','orbit-diag-row');
+  return click('detail:orbit-module/'+id,'<span>'+escape(titleFor(id))+'</span><strong data-ok="'+(f.state==='connected')+'">'+escape(f.state.replaceAll('_',' '))+'</strong>','orbit-diag-row md-diag-row');
 }
 function queuePanel(ids,owner,ui){
   const {click,escape}=ui;
@@ -390,18 +397,16 @@ function queuePanel(ids,owner,ui){
     const f=getFeed(id,owner);
     return '<section class="orbit-queue-group">'+click('detail:orbit-module/'+id,'<span>'+escape(titleFor(id))+'</span><strong>'+escape(reading(f))+'</strong>','orbit-queue-heading')+
       '<small class="orbit-feed-label">'+escape(f.label)+'</small>'+
-      (f.state!=='connected'?'<p class="orbit-empty">Source '+escape(f.state.replaceAll('_',' '))+'.</p>':f.rows.length?f.rows.slice(0,5).map(r=>click('detail:orbit-module/'+id,'<span><strong>'+escape(r.title)+'</strong><small>'+escape(r.detail)+'</small></span>'+(r.status?'<em>'+escape(r.status)+'</em>':''),'orbit-queue-row')).join(''):'<p class="orbit-empty">No additional records supplied.</p>')+'</section>';
+      (f.state!=='connected'?'<p class="orbit-empty">Source '+escape(f.state.replaceAll('_',' '))+'.</p>':f.rows.length?f.rows.slice(0,5).map(r=>click('detail:orbit-module/'+id,'<span><strong>'+escape(r.title)+'</strong><small>'+escape(r.detail)+'</small></span>'+(r.status?'<em>'+escape(r.status)+'</em>':''),'orbit-queue-row md-queue-item')).join(''):'<p class="orbit-empty">No additional records supplied.</p>')+'</section>';
   }).join('');
 }
 function controlQueue(s,owner,ui){
   const {click,escape}=ui,tabs=[...(tabSets[s.id]||[]),['Diagnostics',s.modules]],selected=Math.min(selectedTabs.get(s.id)||0,tabs.length-1);
-  const buttons=tabs.map(([label],i)=>'<button type="button" class="orbit-subtab" data-orbit-tab="'+i+'" aria-pressed="'+(selected===i)+'">'+escape(label)+'</button>').join('');
-  const panels=tabs.map(([label,ids],i)=>'<div class="orbit-tab-panel" data-orbit-panel="'+i+'" aria-label="'+escape(label)+'"'+(selected===i?'':' hidden')+'>'+(label==='Diagnostics'?'<div class="orbit-diagnostics">'+ids.map(id=>sourceRow(id,owner,ui)).join('')+'</div>':queuePanel(ids,owner,ui))+'</div>').join('');
+  const buttons=tabs.map(([label],i)=>'<button type="button" class="orbit-subtab md-tab" data-orbit-tab="'+i+'" aria-pressed="'+(selected===i)+'">'+escape(label)+'</button>').join('');
+  const panels=tabs.map(([label,ids],i)=>'<div class="orbit-tab-panel md-queue-list" data-orbit-panel="'+i+'" aria-label="'+escape(label)+'"'+(selected===i?'':' hidden')+'>'+(label==='Diagnostics'?'<div class="orbit-diagnostics">'+ids.map(id=>sourceRow(id,owner,ui)).join('')+'</div>':queuePanel(ids,owner,ui))+'</div>').join('');
   const action=s.actionMode;
   const actionLabel=s.cta;
-  return '<aside class="orbit-queue"><h3>Control &amp; queue</h3><div class="orbit-subtabs" role="group" aria-label="Queue filters">'+buttons+'</div>'+panels+
-    click('detail:orbit-system/'+s.id+'/'+action,actionLabel,'orbit-cta')+
-    '</aside>';
+  return '<div class="md-panel md-control-panel"><div class="md-panel-head"><strong>CONTROL &amp; QUEUE</strong><span>OWNER RECORDS</span></div><div class="orbit-subtabs md-tab-strip" role="group" aria-label="Queue filters">'+buttons+'</div>'+panels+click('detail:orbit-system/'+s.id+'/'+action,actionLabel,'md-cta-btn')+'</div>';
 }
 // One delegated handler, survives the existing full shell re-render and preserves tab choice.
 if(typeof document!=='undefined'){
@@ -421,23 +426,29 @@ if(typeof document!=='undefined'){
 export function renderSector(s,owner,ui,extra=''){
   const {click,icon,escape}=ui;
   const connected=s.modules.filter(id=>getFeed(id,owner).state==='connected').length;
-  const button=id=>{
+  const dirItem=id=>{
     const f=getFeed(id,owner);
-    return click('detail:orbit-module/'+id,icon(definitions[id][1],16)+'<span>'+escape(titleFor(id))+'</span><i class="orbit-dot" data-state="'+f.state+'" aria-hidden="true"></i><small class="orbit-sr-only">'+escape(f.state.replaceAll('_',' '))+'</small>','orbit-module');
+    return click('detail:orbit-module/'+id,icon(definitions[id][1],15)+'<span>'+escape(titleFor(id))+'</span><i class="md-dot" data-state="'+f.state+'" aria-hidden="true"></i><small class="orbit-sr-only">'+escape(f.state.replaceAll('_',' '))+'</small><b aria-hidden="true">›</b>','md-dir-btn');
   };
-  const node=id=>{
+  const orbNode=id=>{
     const f=getFeed(id,owner);
-    return click('detail:orbit-module/'+id,icon(definitions[id][1],15)+'<span><strong>'+escape(titleFor(id))+'</strong><small>'+escape(reading(f))+'</small></span>','orbit-node-chip');
+    return click('detail:orbit-module/'+id,icon(definitions[id][1],15)+'<span><strong>'+escape(titleFor(id))+'</strong><small>'+escape(reading(f))+'</small></span>','md-orb-node');
   };
-  const rings='<ellipse cx="150" cy="155" rx="143" ry="40"/><ellipse cx="150" cy="155" rx="108" ry="26"/><ellipse cx="150" cy="155" rx="73" ry="16"/>';
-  const graphic='<div class="orbit-hologram"><svg viewBox="0 0 300 200" aria-hidden="true"><g class="orbit-glow-layer" filter="url(#jarvis-bloom)">'+rings+'<g class="orbit-symbol">'+art[s.id]+'</g></g><g class="orbit-crisp-layer">'+rings+'<g class="orbit-symbol">'+art[s.id]+'</g></g></svg></div>';
-  return '<section class="orbit-sector md-desktop-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="orbit-sector-shell">'+
-    '<header class="orbit-sector-title"><div class="orbit-sector-meta"><span>J.A.R.V.I.S. // TIDYMAMAS CLEVELAND NODE</span><span>'+escape(s.section)+' · '+Math.round(s.x/7800*360)+'°</span></div><h2>'+escape(s.name)+'</h2><small>'+escape(s.subtitle)+'</small></header>'+
-    '<div class="orbit-metrics">'+s.metrics.map(id=>metric(id,owner,click,icon,escape)).join('')+'</div>'+
-    '<div class="orbit-sector-grid"><aside class="orbit-directory"><h3>System directory <small>'+connected+'/'+s.modules.length+'</small></h3>'+s.modules.map(button).join('')+'</aside>'+
-    '<div class="orbit-visual"><div class="orbit-stage-header"><span>'+escape(s.core)+'</span><span class="orbit-live-badge" data-ready="'+(connected>0)+'">'+connected+'/'+s.modules.length+' SOURCES</span></div>'+graphic+'<div class="orbit-nodes">'+s.featured.map(node).join('')+'</div></div>'+
-    controlQueue(s,owner,ui)+'</div>'+
-    '<footer class="orbit-sector-footer"><div class="orbit-bottom-header"><strong>'+escape(s.footerTitle)+'</strong><small>'+escape(s.footerSub)+'</small></div><div class="orbit-bottom-stats">'+s.bottomStats.map(id=>metric(id,owner,click,icon,escape)).join('')+'</div><p>Owner-gated readings · Missing values remain unestimated (—)</p></footer>'+extra+'</div></section>';
+  // Unique local filter: the former global jarvis-bloom ID was not defined in the shell.
+  const bloom='jarvis-bloom-'+s.id;
+  const graphic='<div class="md-holo-stage orbit-hologram"><svg viewBox="0 0 300 175" aria-hidden="true"><defs><filter id="'+bloom+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter></defs><g class="orbit-glow-layer" filter="url(#'+bloom+')">'+art[s.id]+'</g><g class="orbit-crisp-layer">'+art[s.id]+'</g></svg></div>';
+  return '<section class="orbit-sector md-desktop-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="md-bridge-frame">'+
+    '<header class="md-top-bar"><div class="md-brand-badge">'+icon(s.icon,20)+'<div><strong>J.A.R.V.I.S. ORBIT ROOM</strong><small>TidyMamas · Cleveland, Ohio · '+escape(s.section)+'</small></div></div>'+
+    '<div class="md-chamfer-title"><h2>'+escape(s.name)+'</h2><small>'+escape(s.subtitle)+'</small></div>'+
+    '<div class="md-node-status"><span class="md-pill-online">CLEVELAND NODE · '+Math.round(s.x/7800*360)+'°</span><span class="md-pill-view">ORBIT ROOM · '+escape(s.section)+'</span></div></header>'+
+    '<div class="md-kpi-strip">'+s.metrics.map(id=>metricCard(id,owner,click,icon,escape)).join('')+'</div>'+
+    '<div class="md-main-deck"><aside class="md-panel md-dir-panel"><div class="md-panel-head"><strong>SYSTEM DIRECTORY</strong><span>'+connected+'/'+s.modules.length+' CONNECTED</span></div><div class="md-dir-list">'+s.modules.map(dirItem).join('')+'</div>'+
+    '<div class="md-dir-footer">'+click('orbit-center','Reset 0°','md-mini-btn')+click('detail:orbit-system/'+s.id+'/sources','Sources','md-mini-btn')+click('detail:orbit-system/'+s.id+'/inbox','Inbox','md-mini-btn')+'</div></aside>'+
+    '<section class="md-panel md-center-stage"><div class="md-stage-top"><span>'+escape(s.core)+'</span><em data-ready="'+(connected>0)+'">'+connected+'/'+s.modules.length+' SOURCES CONNECTED</em></div>'+graphic+'<div class="md-orb-grid">'+s.featured.map(orbNode).join('')+'</div></section>'+
+    '<aside class="md-right-col">'+controlQueue(s,owner,ui)+'<div class="md-panel"><div class="md-panel-head"><strong>DIAGNOSTICS</strong><span>BRIDGE</span></div><div class="md-diag-list">'+s.metrics.map(id=>sourceRow(id,owner,ui)).join('')+'</div></div></aside></div>'+
+    '<footer class="md-bottom-strip"><div class="md-bottom-title"><strong>'+escape(s.footerTitle)+'</strong><small>'+escape(s.footerSub)+'</small></div><div class="md-bottom-stats">'+s.bottomStats.map(id=>{const f=getFeed(id,owner);return click('detail:orbit-module/'+id,'<small>'+escape(titleFor(id))+'</small><strong>'+escape(reading(f))+'</strong>','md-bstat');}).join('')+'</div></footer>'+
+    '<nav class="md-quick-dock" aria-label="Quick module navigation">'+quickDockItems.map(([act,label,ico])=>click(act,icon(ico,14)+'<span>'+escape(label)+'</span>','md-dock-item','aria-label="'+escape(label)+'"')).join('')+'</nav>'+
+    extra+'</div></section>';
 }
 export function moduleDetail(id,owner,ui){
   const d=definitions[id];if(!d)return null;
