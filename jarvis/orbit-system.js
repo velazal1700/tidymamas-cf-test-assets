@@ -87,7 +87,7 @@ export function createOrbitSystem({owner,sectors,definitions,getFeed,ui,open,ann
   try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}sync();resize(root);
  });
  const actions={task:'Create task',mission:'Create mission record',muse:'Send message to Muse',handoff:'Send session handoff',receipt:'Check Muse receipt',persist:'Save owner handoff',approve:'Decide owner approval',complete:'Complete owner handoff'};
- function form(id,mode){
+ function form(id,mode,context){
   const {escape}=ui();
   const scope='<label>Scope<select name="scope"><option value="tidymamas">TidyMamas</option><option value="personal" '+(id==='life'?'selected':'')+'>Personal</option></select></label>';
   const approvals=owner.orbitFeeds?.approvals;
@@ -96,16 +96,19 @@ export function createOrbitSystem({owner,sectors,definitions,getFeed,ui,open,ann
   const selection='<label>Record<select name="record" required><option value="">Choose an actual owner record</option>'+candidates.filter(r=>typeof r.recordId==='string').map(r=>'<option value="'+escape(r.recordId)+'">'+escape(r.title)+'</option>').join('')+'</select></label>';
   const fields=(mode==='approve'||mode==='complete')?selection+(mode==='approve'?'<label>Decision<select name="decision" required><option value="">Choose decision</option><option value="approve">Approve</option><option value="reject">Reject</option></select></label>':''):(mode==='handoff'||mode==='persist')?'<label>Destination<select name="to">'+sectors.filter(s=>s.id!==id).map(s=>'<option value="'+s.id+'">'+escape(s.name)+'</option>').join('')+'</select></label>'+(mode==='persist'?scope:'')+'<label>Handoff<textarea name="text" maxlength="900" required></textarea></label>':mode==='muse'?'<label>Message<textarea name="text" maxlength="1000" required></textarea></label>':mode==='receipt'?'<label>Receipt ID<input name="receipt" maxlength="80" required></label>':'<label>Title<input name="title" maxlength="200" required></label>'+scope+'<label>Notes<textarea name="text" maxlength="1000"></textarea></label>';
   const connected=typeof owner.orbitInvoke==='function';
-  return '<form class="orbit-action-form" data-sector="'+id+'" data-mode="'+mode+'">'+fields+'<p>'+(mode==='approve'?'Approving may allow the associated action to proceed under the existing owner policy. Review the actual record first.':mode==='handoff'?'Session-only handoff. No agent execution or server persistence.':connected?'Owner-authorized bridge. No automatic execution or retry.':'Owner connector is not attached. Muse must connect it.')+'</p><label class="orbit-confirm"><input type="checkbox" required> I confirm this action</label><button type="submit" '+(mode!=='handoff'&&!connected?'disabled':'')+'>'+actions[mode]+'</button><output role="status"></output></form>';
+  const record=mode==='handoff'&&context?owner.orbitRecords?.get(decodeURIComponent(context)):null;
+  const linked=record?'<input type="hidden" name="context" value="'+escape(record.id)+'"><p>Linked record · '+escape(record.title)+'</p>':'';
+  return '<form class="orbit-action-form" data-sector="'+id+'" data-mode="'+mode+'">'+linked+fields+'<p>'+(mode==='approve'?'Approving may allow the associated action to proceed under the existing owner policy. Review the actual record first.':mode==='handoff'?'Session-only handoff. No agent execution or server persistence.':connected?'Owner-authorized bridge. No automatic execution or retry.':'Owner connector is not attached. Muse must connect it.')+'</p><label class="orbit-confirm"><input type="checkbox" required> I confirm this action</label><button type="submit" '+(mode!=='handoff'&&!connected?'disabled':'')+'>'+actions[mode]+'</button><output role="status"></output></form>';
  }
- function detail(id,mode){
+ function detail(id,mode,context){
   const {click,escape}=ui();if(!valid.has(id))return null;
-  if(Object.hasOwn(actions,mode))return {title:name(id)+' · '+actions[mode],content:form(id,mode)};
+  if(Object.hasOwn(actions,mode))return {title:name(id)+' · '+actions[mode],content:form(id,mode,context)};
   if(mode==='inbox'){
    const rows=handoffs.filter(d=>d.to===id||d.from===id);
    const remote=owner.orbitFeeds?.['orbit-handoffs'];
    const persisted=remote?.state==='connected'&&Array.isArray(remote.rows)?remote.rows.filter(r=>r.destination===id):null;
-   const local=rows.map(d=>'<article class="glass expanded-row"><div><strong>'+escape(name(d.from))+' → '+escape(name(d.to))+'</strong><p>'+escape(d.text)+'</p><small>'+escape(d.state)+' · '+clock.format(new Date(d.at))+' ET</small></div>'+(d.to===id&&d.state==='pending'?click('orbit-ack:'+d.id,'Acknowledge','mini'):'')+'</article>').join('');
+   const local=rows.map(d=>'<article class="glass expanded-row"><div><strong>'+escape(name(d.from))+' → '+escape(name(d.to))+'</strong><p>'+escape(d.text)+'</p><small>'+escape(d.state)+' · '+clock.format(new Date(d.at))+' ET</small></div>'+
+     (d.context?click('detail:orbit-record/'+encodeURIComponent(d.context)+'/'+id,'Open linked record','mini'):'')+(d.to===id&&d.state==='pending'?click('orbit-ack:'+d.id,'Acknowledge','mini'):'')+'</article>').join('');
    return {title:name(id)+' · handoffs',content:'<h3>Session handoffs</h3>'+(local||'<p>No session handoffs.</p>')+'<h3>Owner task handoffs</h3>'+(persisted===null?'<p>Owner task feed unavailable.</p>':persisted.length?persisted.map(r=>'<article class="glass expanded-row"><div><strong>'+escape(r.title)+'</strong><p>'+escape(r.detail)+'</p><small>Open owner task · '+escape(r.status)+'</small></div></article>').join(''):'<p>No open owner handoffs.</p>')+click('detail:orbit-module/tasks','Open task feed','mini')+click('detail:orbit-system/'+id+'/complete','Complete owner handoff','mini')};
   }
   if(mode==='activity')return {title:'Shared orbit activity',content:events.length?events.map(e=>'<article class="glass expanded-row"><div><strong>'+escape(name(e.from))+' → '+escape(name(e.to))+'</strong><p>'+escape(e.message)+'</p><small>'+clock.format(new Date(e.at))+' ET · '+escape(e.type)+'</small></div></article>').join(''):'<p>No session activity recorded.</p>'};
@@ -119,7 +122,8 @@ export function createOrbitSystem({owner,sectors,definitions,getFeed,ui,open,ann
   const id=f.dataset.sector,mode=f.dataset.mode,d=new FormData(f),out=f.querySelector('output'),button=f.querySelector('button[type=submit]');
   if(!valid.has(id)||!Object.hasOwn(actions,mode))return;
   const text=clean(d.get('text')),title=clean(d.get('title')).slice(0,200),scope=d.get('scope');
-  if(mode==='handoff'){const to=d.get('to');if(!valid.has(to)||to===id||!text)return;const event=emit('handoff',id,to,'New session handoff');handoffs.unshift({id:event.id,from:id,to,text,at:event.at,state:'pending'});handoffs.splice(50);sync();out.textContent='Handoff delivered to '+name(to)+' inbox for this session.';f.reset();return;}
+  if(mode==='handoff'){const to=d.get('to');if(!valid.has(to)||to===id||!text)return;const context=owner.orbitRecords?.get(d.get('context'))?.id;
+   const event=emit('handoff',id,to,'New session handoff');handoffs.unshift({id:event.id,from:id,to,text,context,at:event.at,state:'pending'});handoffs.splice(50);sync();out.textContent='Handoff delivered to '+name(to)+' inbox for this session.';f.reset();return;}
   if(typeof owner.orbitInvoke!=='function'||!navigator.onLine){out.textContent='Owner connector unavailable or offline.';return;}
   const uuid=crypto.randomUUID?.()||('orbit-'+Date.now()+'-'+(++sequence));let command;
   if(mode==='persist'&&text&&valid.has(d.get('to'))&&d.get('to')!==id&&['personal','tidymamas'].includes(scope))command={operation:'tasks.create',input:{title:('Orbit handoff: '+name(id)+' → '+name(d.get('to'))).slice(0,200),notes:text,business:scope,category:'orbit:'+d.get('to')}};

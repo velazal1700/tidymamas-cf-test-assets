@@ -15,13 +15,15 @@ export const businessNames = [
 
 const businessKeys=['bookings','clients','money','week','leads','open','social'];
 const workspaceKeys=['command','intelligence','tidymamas','life','operations','capital','integrations','setup','settings','muse'];
-const ticks = [21,43,37,62,49,72,58,89,76,95,69,84,90,81,98];
-const scopePlot = '<svg class="scope-plot" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"><path class="scope-grid" d="M0 14h240M0 28h240M0 42h240M30 0v56M60 0v56M90 0v56M120 0v56M150 0v56M180 0v56M210 0v56"/><path class="scope-trace" d="M0 39H15L19 29 25 43 28 37H39L43 21 48 48 54 28 59 40H72L76 11 83 48 89 25 92 39H105L109 18 114 47 122 29 128 38H141L147 12 153 49 159 26 166 40H179L183 24 188 45 193 34H207L211 14 216 48 222 33 228 39H240"/></svg>';
+const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plot=values=>{const valid=Array.isArray(values)&&values.length>0&&values.every(v=>typeof v==='number'&&Number.isFinite(v));const max=valid?Math.max(1,...values):1;return '<svg class="scope-plot" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"><path class="scope-grid" d="M0 14h240M0 28h240M0 42h240M30 0v56M60 0v56M90 0v56M120 0v56M150 0v56M180 0v56M210 0v56"/>'+(valid?'<path class="scope-trace" d="'+values.map((v,i)=>(i?'L':'M')+(i*240/Math.max(1,values.length-1))+' '+(54-52*Math.max(0,v)/max)).join(' ')+'"/>':'')+'</svg>';};
 
 export function renderScene(d) {
   const {id,biz,workspace,panel,workspaceLinks,sectionLinks,detail,route,section,triage,routes,forecast,records,wave,widget,body,gauges,chronosTimes}=d;
   const [name,description]=(biz?businessNames:screenNames)[id-1];
   const overview=panel==='overview';
+  const series=Array.isArray(d.observedSeries)&&d.observedSeries.every(v=>typeof v==='number'&&Number.isFinite(v))?d.observedSeries:[];
+  const scopePlot=plot(series);
   const active=key=>records(overview?key:panel);
   const art='<div class="scene-art" aria-hidden="true"></div>';
   const title=(label=name,sub=description)=>'<div class="instrument-title"><span class="eyebrow"><i class="signal"></i> '+(biz?'TIDYMAMAS / CLEVELAND':'JARVIS / 5026')+'</span><h1>'+label+'</h1><p>'+sub+'</p></div>';
@@ -29,14 +31,14 @@ export function renderScene(d) {
   const head=(text,key)=>'<header class="instrument-head">'+(key?detail(key,text+'<span aria-hidden="true">↗</span>','instrument-open'):text)+'</header>';
   const module=(text,key,html,cls='')=>glass(head(text,key)+html,cls);
   const gauge=(key,value,label,pct)=>detail(key,'<span class="gauge-dial" style="--fill:'+pct+'%"><strong>'+value+'</strong></span><span>'+label+'</span>','data-gauge');
-  const barfield=(key,text)=>detail(key,'<span class="telemetry-bars" aria-hidden="true">'+ticks.map((n,i)=>'<i style="--h:'+n+'%;--i:'+i+'"></i>').join('')+'</span><span>'+text+'</span>','bar-instrument');
-  const sequence=(items,cls='')=>'<div class="sequence '+cls+'">'+items.map(([time,label,key])=>detail(key,'<time>'+time+'</time><i></i><strong>'+label+'</strong>','sequence-event')).join('')+'</div>';
+  const barfield=(key,text)=>detail(key,'<span class="telemetry-bars" aria-hidden="true">'+series.map((n,i)=>'<i style="--h:'+Math.max(0,n/Math.max(1,...series)*100)+'%;--i:'+i+'"></i>').join('')+'</span><span>'+text+'</span>','bar-instrument');
+  const sequence=(items,cls='')=>'<div class="sequence '+cls+'">'+items.map(([time,label,key])=>detail(key,'<time>'+escape(time)+'</time><i></i><strong>'+escape(label)+'</strong>','sequence-event')).join('')+'</div>';
   const console=module('AUDIO TRANSDUCER','command',detail('command',wave(36)+'<span>Open voice command</span>','audio-instrument'),'audio-module');
   const access='<nav class="scene-workspaces" aria-label="Workspaces">'+workspaceLinks+'</nav>';
   const sections='<nav class="scene-sections" aria-label="Business sections">'+sectionLinks+'</nav>';
   const selected=biz&&!overview?d.label(panel):name;
   const readings=glass(widget('bookings')+widget('money')+widget('routes')+widget('triage'),'instrument-readings');
-  const sensor=module('CORE SIGNAL','telemetry',detail('telemetry',scopePlot+'<span>Inspect the signal</span>','scope-instrument'),'signal-module');
+  const sensor=module('CORE SIGNAL','telemetry',detail('telemetry',scopePlot+'<span>Recorded booked outlook</span>','scope-instrument'),'signal-module');
   const dataStrip=module('CURRENT WORKSPACES','workspaces',access,'workspace-strip');
   const times=chronosTimes&&chronosTimes.length?chronosTimes:[['Today','No cleans booked today','business/bookings']];
   let layout;
@@ -46,7 +48,7 @@ export function renderScene(d) {
   } else if(!biz&&id===1){
     layout='<div class="atlas-room"><div class="atlas-room-floor" aria-hidden="true"></div><div class="cle-command reactor-hud atlas-bento">'+
       '<div class="reactor-main">'+glass(title('Cleveland Atlas','Downtown holographic blueprint')+d.atlas,'atlas-center')+console+'</div>'+
-      '<div class="reactor-left">'+module('SYSTEM HEALTH','telemetry','<div class="gauge-bank">'+gauge('telemetry',d.online?'ON':'OFF','Core link',d.online?100:0)+gauge('queue',d.queueCount,'Queued',Math.min(d.queueCount*10,100))+'</div>'+barfield('telemetry','Inspect telemetry'),'diagnostic-module')+records('integrations')+records('week')+'</div>'+
+      '<div class="reactor-left">'+module('SYSTEM HEALTH','telemetry','<div class="gauge-bank">'+gauge('telemetry',d.online?'ON':'OFF','Core link',d.online?100:0)+gauge('queue',d.queueCount,'Queued',Math.min(d.queueCount*10,100))+'</div>'+barfield('telemetry','Recorded booked outlook'),'diagnostic-module')+records('integrations')+records('week')+'</div>'+
       '<div class="reactor-right">'+d.dispatch+triage+forecast+'</div>'+
       '<div class="cle-right">'+module('QUICK ACTIONS','command','<div class="cle-quick">'+detail('command','Voice command','mini')+detail('business/social','Posting calendar','mini')+detail('routes','Route forecast','mini')+detail('queue','Offline queue','mini')+'</div>','cle-shortcuts')+records('open')+records('bookings')+'</div>'+dataStrip+'</div></div>';
   } else if(!biz&&id===2){
@@ -76,8 +78,8 @@ export function renderScene(d) {
       module('BUSINESS SECTIONS','business/overview',sections,'ledger-nav')+
       '<div class="ledger-records">'+active('money')+'</div><div class="ledger-analysis">'+forecast+barfield('forecast','Revenue projection')+'</div>'+console+'</div>';
   } else if(id===3){
-    layout='<div class="habitat-hud">'+glass(art+title(selected,'Client biometrics · Cleveland')+
-      '<div class="habitat-tray">'+d.clients.map((client,i)=>detail('record/clients/'+i,'<div class="specimen-portrait"><span>'+client[1].split(' ').map(n=>n[0]).join('')+'</span></div><strong>'+client[1]+'</strong><small>'+client[2]+'</small>','glass specimen')).join('')+'</div>','habitat-field')+
+    layout='<div class="habitat-hud">'+glass(art+title(selected,'Client records · Cleveland')+
+      '<div class="habitat-tray">'+d.clients.map((client,i)=>detail('record/clients/'+i,'<div class="specimen-portrait"><span>'+escape(String(client[1]||'').split(' ').map(n=>n[0]).join(''))+'</span></div><strong>'+escape(client[1])+'</strong><small>'+escape(client[2])+'</small>','glass specimen')).join('')+'</div>','habitat-field')+
       module('BUSINESS SECTIONS','business/overview',sections,'habitat-nav')+
       '<div class="habitat-records">'+active('clients')+'</div><div class="habitat-agenda">'+records('week')+sensor+'</div>'+console+'</div>';
   } else if(id===4){
@@ -87,7 +89,7 @@ export function renderScene(d) {
       '<div class="broadcast-rack">'+module('BUSINESS SECTIONS','business/overview',sections,'broadcast-nav')+records('open')+'</div>'+d.publishingQueue+console+'</div>';
   } else {
     layout='<div class="pipeline-hud">'+glass(art+title(selected,'Lead conversion · Cleveland')+
-      '<div class="furnace-line">'+['Intake','Qualify','Quote','Booked'].map((label,i)=>module(label,'record/leads/'+i,detail('record/leads/'+i,'<small>'+d.leads[i][0]+'</small><strong>'+d.leads[i][1]+'</strong><span>'+d.leads[i][2]+'</span><b>'+d.leads[i][4]+'</b>','lead-cell'),'furnace-chamber')).join('')+'</div>','pipeline-drive')+
+      '<div class="furnace-line">'+['Intake','Qualify','Quote','Booked'].map((label,i)=>module(label,'record/leads/'+i,detail('record/leads/'+i,'<small>'+escape(d.leads[i]?.[0]??'—')+'</small><strong>'+escape(d.leads[i]?.[1]??'—')+'</strong><span>'+escape(d.leads[i]?.[2]??'—')+'</span><b>'+escape(d.leads[i]?.[4]??'—')+'</b>','lead-cell'),'furnace-chamber')).join('')+'</div>','pipeline-drive')+
       module('BUSINESS SECTIONS','business/overview',sections,'pipeline-nav')+
       '<div class="pipeline-records">'+active('leads')+'</div><div class="pipeline-review">'+triage+forecast+'</div>'+console+'</div>';
   }

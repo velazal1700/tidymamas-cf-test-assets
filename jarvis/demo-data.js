@@ -1,3 +1,6 @@
+import {projectOrbitDashboard} from './orbit-bridge-feeds.js';
+import * as ownerBridge from './orbit-owner-bridge.js';
+
 // JARVIS 5026 · production data layer (replaces the prototype's demo-data.js).
 //
 // This is the ONE sanctioned swap point in Google's Drop #6 package: app.js
@@ -25,16 +28,10 @@
 // Responses arrive as seroval FRAME nodes ({ result, error, context }) —
 // see unwrapFrame below; the request bodies are the bare { t, f, m } form.
 
-import { refreshOrbitFeeds } from './orbit-bridge-feeds.js';
-
 const FN = {
   status: '071c9034ee157920f00ef33d2423b001609d4735aef36265881dffb10297f9d8',
   unlock: '56465473b9fef7f0b9d58a8bcdf4aa1dcd4233c336a75f9d8e86a3abf660e2d3',
-  dashboard: 'e907d0d1f1d8da165b5b139e819aaf7cb35bcb7bd7bf09771c5e0db5bfd19ec0',
-  // invokeJarvisCommand (jarvis-command-api.functions, POST) — id taken from
-  // the deployed build's own client/server chunks, same build as the three
-  // ids above.
-  command: 'b1152384c82725b89768d1017e3e92b2e90dfc004b56fdc4fe000322e26f2347'
+  dashboard: 'e907d0d1f1d8da165b5b139e819aaf7cb35bcb7bd7bf09771c5e0db5bfd19ec0'
 };
 
 // ---------- seroval codec (the app worker's server-function wire format) --
@@ -97,7 +94,7 @@ function unwrapFrame(raw) {
 const rpcHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/json' };
 
 async function rpcGet(id) {
-  const res = await fetch('/_serverFn/' + id, { headers: rpcHeaders, credentials: 'same-origin' });
+  const res = await fetch('/_serverFn/' + id, { headers: rpcHeaders, credentials: 'same-origin', cache: 'no-store' });
   if (!res.ok) throw new Error('Request failed (' + res.status + ')');
   return unwrapFrame(await res.json());
 }
@@ -717,136 +714,110 @@ function buildData(dash, city) {
   };
 }
 
-// ---------- boot: gate first, then the dashboard, then export ---------------
-let dashboard;
-try {
-  const status = await rpcGet(FN.status);
-  if (!status || status.unlocked !== true) await waitForUnlock();
-  dashboard = await rpcGet(FN.dashboard);
-  if (!dashboard || typeof dashboard.today !== 'string' || !Array.isArray(dashboard.bookings) ||
-      !Array.isArray(dashboard.payments) || !Array.isArray(dashboard.quotes) || !Array.isArray(dashboard.leads)) {
+// All orbit desktops read the same authenticated dashboard snapshot.
+async function readDashboard(){
+  const dashboard=await rpcGet(FN.dashboard);
+  if(!dashboard||typeof dashboard.today!=='string'||
+    !['bookings','payments','quotes','leads'].every(key=>Array.isArray(dashboard[key]))) {
     throw new Error('Invalid dashboard response');
   }
-} catch {
-  await loadErrorOverlay(); // never resolves: the app must not boot on bad data
+  return dashboard;
 }
-const built = buildData(dashboard, projectCity(dashboard));
-export const alerts = built.alerts;
-export const records = built.records;
-export const live = built.live;
-
-// ---------- orbit 360 bridge wiring (the Muse connector) ------------------
-// Blueprint's orbit sectors read three exports from this module:
-//   orbitFeeds         — the in-memory feed map (never persisted, never
-//                        cached; it dies with the page, like the session)
-//   orbitInvoke(cmd)   — the owner-gated invokeJarvisCommand wrapper
-//   refreshOrbitData() — refills orbitFeeds IN PLACE, then dispatches
-//                        'jarvis:orbit-feeds'
-// The boot above has already established the owner session, so nothing here
-// runs before authority exists. invokeJarvisCommand re-checks the owner
-// session server-side on every call and answers a CommandResult; the frame
-// unwrap above applies to it exactly like the other functions. Commands are
-// plain JSON-shaped objects, so the request body needs only the small
-// encoder below (same node shapes rpcUnlock writes by hand).
-// Per the source-closure contract, refreshOrbitFeeds also receives the
-// validated getDashboard response: the mapper's projectOrbitDashboard
-// supplies the workforce / assignments feeds from that same owner-gated
-// read — no second fetch, no inferred values.
-
-function encodeSeroval(value) {
-  let nextId = 0;
-  const enc = v => {
-    if (typeof v === 'string') return { t: 1, s: v };
-    if (typeof v === 'number') return { t: 0, s: v };
-    if (typeof v === 'boolean') return { t: 2, s: v ? 2 : 3 };
-    if (v === null) return { t: 2, s: 0 };
-    if (v === undefined) return { t: 2, s: 1 };
-    if (Array.isArray(v)) return { t: 9, i: nextId++, a: v.map(enc) };
-    const keys = Object.keys(v);
-    return { t: 10, i: nextId++, p: { k: keys, v: keys.map(k => enc(v[k])) }, o: 0 };
+function orbitSnapshot(dashboard){
+  const city=projectCity(dashboard);
+  const shared=new Map();
+  const add=(kind,record,title,summary,sector)=>{
+    if(typeof record.id!=='string'||!record.id||typeof title!=='string')return;
+    const id=kind+'-'+record.id;
+    shared.set(id,{id,title,summary,sector});
   };
-  return enc(value);
+  for(const booking of dashboard.bookings){
+    if(isBlockBooking(booking.name)||booking.cancelled_at)continue;
+    add('booking',booking,booking.name,[booking.service||'Cleaning',booking.clean_date,booking.clean_time].filter(Boolean).join(' · '),'operations');
+  }
+  for(const client of city.clients)add('client',client,client.name,client.lastVisit?'Last visit '+fmtDate(client.lastVisit):'Client profile','operations');
+  for(const lead of dashboard.leads)add('lead',lead,lead.name,'Lead · '+lead.status,'capital');
+  for(const quote of dashboard.quotes)add('quote',quote,quote.name,'Quote · '+quote.status,'capital');
+  const attention=city.attention.map(item=>({
+    ...item,
+    recordKey:({crew:'booking',change:'booking',payment:'booking',quote:'quote',lead:'lead'})[item.kind]+'-'+item.recordId,
+    sectors:item.kind==='crew'?['operations','human','nexus']:item.kind==='change'?['operations','nexus']:['capital','nexus']
+  }));
+  const observedAt=new Date().toISOString();
+  const feeds=projectOrbitDashboard(dashboard);
+  for(const feed of Object.values(feeds))feed.observedAt=observedAt;
+  return {...buildData(dashboard,city),shared,attention,feeds,observedAt};
 }
-
-async function rpcCommand(command) {
-  const body = JSON.stringify({ t: encodeSeroval({ data: command }), f: 127, m: [] });
-  const res = await fetch('/_serverFn/' + FN.command, {
-    method: 'POST',
-    headers: { ...rpcHeaders, 'content-type': 'application/json' },
-    credentials: 'same-origin',
-    body
-  });
-  if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-  return unwrapFrame(await res.json());
+let initial;
+try {
+  const status=await rpcGet(FN.status);
+  if(!status||status.unlocked!==true)await waitForUnlock();
+  initial=orbitSnapshot(await readDashboard());
+} catch {
+  await loadErrorOverlay();
 }
-
-export async function orbitInvoke(command) {
-  return rpcCommand(command);
+export const {alerts,records,live}=initial;
+export let orbitRecords=initial.shared;
+export let orbitAttention=initial.attention;
+export let orbitFeeds=initial.feeds;
+export let dashboardObservedAt=initial.observedAt;
+let dashboardRefresh;
+export function refreshOrbitData(){
+  if(dashboardRefresh)return dashboardRefresh;
+  dashboardRefresh=readDashboard().then(dashboard=>{
+    const snapshot=orbitSnapshot(dashboard);
+    alerts.splice(0,alerts.length,...snapshot.alerts);
+    Object.assign(records,snapshot.records);
+    Object.assign(live,snapshot.live);
+    orbitRecords=snapshot.shared;
+    orbitAttention=snapshot.attention;
+    orbitFeeds=snapshot.feeds;
+    dashboardObservedAt=snapshot.observedAt;
+    window.dispatchEvent(new Event('jarvis:orbit-feeds'));
+  }).finally(()=>{dashboardRefresh=undefined;});
+  return dashboardRefresh;
 }
-
-export const orbitFeeds = {};
 
 // ---------- agent roster truth (companion worker registry) -----------------
-// The bridge's core.state reports the 30 registered agent role NAMES; the
-// per-agent statuses live in the companion worker's registry (verified live
-// at its deploy: 27 active, 3 setup_required). No bridge operation carries
-// the statuses, so the wiring annotates the roster feed with the registry's
-// verified split — names still come from the live core.state read, only the
-// status column is annotated. The headline value is the REGISTERED count
-// (the full roster size — rows.length, 30); the active / setup_required
-// split lives in the label, so the header reads "30 Registered agents ·
-// 27 active · 3 setup required". (v3 briefly set the headline to the
-// active count, which double-counted the split and read "27 Registered
-// agents"; corrected in v3.1.) The three setup_required agents and
-// their honest reasons (the missing providers are the same ones the
-// erasure ledger records):
+// In the v5 architecture the agents feed is produced and merged entirely
+// inside orbit-owner-bridge.js + orbit-bridge-feeds.js: the bridge's
+// core.state reports the 30 registered agent role NAMES, and the mapper
+// labels them "Reported agent roles · not active agents" with no status
+// column. The per-agent statuses live in the companion worker's registry
+// (verified live at its deploy: 27 active, 3 setup_required). No bridge
+// operation carries the statuses, so this wiring annotates the bridge's
+// current feeds map in place — names still come from the live core.state
+// read; only the status column and the headline are annotated. The
+// headline value is the REGISTERED count (rows.length, 30); the active /
+// setup_required split lives in the label, so the header reads "30
+// Registered agents · 27 active · 3 setup required". The listener is
+// registered here, during module evaluation — therefore before app.js's
+// own 'jarvis:orbit-feeds' render listener — so the annotation lands
+// before every render, on every refresh cycle. Idempotent (recomputed
+// from row titles alone) and guarded (a wiring hiccup must never break
+// rendering). The three setup_required agents and their honest reasons
+// (the missing providers are the same ones the erasure ledger records):
 const AGENT_SETUP_REQUIRED = {
   'Compliance Auditor': 'Setup required — verified tax documents / compliance provider not connected',
   'Social Media Manager': 'Setup required — authorized publishing / scheduled-post provider not connected',
   'Customer Support Specialist': 'Setup required — no customer messaging channel connected to the worker'
 };
 function annotateAgentRoster() {
-  const feed = orbitFeeds.agents;
-  if (!feed || feed.state !== 'connected' || !Array.isArray(feed.rows)) return;
-  let active = 0;
-  const rows = feed.rows.map(r => {
-    const held = r && typeof r.title === 'string' ? AGENT_SETUP_REQUIRED[r.title] : undefined;
-    if (held) return { ...r, status: held };
-    active++;
-    return { ...r, status: 'Active' };
-  });
-  const heldCount = rows.length - active;
-  orbitFeeds.agents = {
-    ...feed,
-    rows,
-    value: rows.length,
-    label: 'Registered agents · ' + active + ' active' + (heldCount ? ' · ' + heldCount + ' setup required' : '')
-  };
+  try {
+    const feeds = ownerBridge.orbitFeeds;
+    const feed = feeds && typeof feeds === 'object' ? feeds.agents : null;
+    if (!feed || feed.state !== 'connected' || !Array.isArray(feed.rows)) return;
+    let active = 0;
+    const rows = feed.rows.map(r => {
+      const held = r && typeof r.title === 'string' ? AGENT_SETUP_REQUIRED[r.title] : undefined;
+      if (held) return { ...r, status: held };
+      active++;
+      return { ...r, status: 'Active' };
+    });
+    const heldCount = rows.length - active;
+    const label = 'Registered agents · ' + active + ' active' + (heldCount ? ' · ' + heldCount + ' setup required' : '');
+    const changed = feed.label !== label || feed.value !== rows.length || feed.rows.some((r, i) => !r || r.status !== rows[i].status);
+    if (changed) feeds.agents = { ...feed, rows, value: rows.length, label };
+  } catch { /* the annotation must never break rendering */ }
 }
-
-export async function refreshOrbitData() {
-  const fresh = await refreshOrbitFeeds(orbitInvoke, { dashboard });
-  for (const key of Object.keys(orbitFeeds)) delete orbitFeeds[key];
-  Object.assign(orbitFeeds, fresh);
-  annotateAgentRoster();
-  window.dispatchEvent(new Event('jarvis:orbit-feeds'));
-}
-
-// First fill: fire and forget — a feed that cannot answer degrades to the
-// mapper's honest unavailable/setup states, never to stale or invented data.
-refreshOrbitData().catch(() => {});
-
-// Provider statuses are live facts with short windows — the Muse bridge,
-// for one, reports connected only while the Muse side has heartbeated
-// within the worker's own 120-second window. A single boot-time read would
-// freeze whatever state happened to hold at page load (the v2 regression:
-// the bridge read "unavailable" for the whole session after one dark
-// instant, where the React app polls muse.status every 15 s). Re-read on a
-// 30-second cycle while the page is visible; every cycle re-asks the
-// provider and renders its explicit current status — connected when the
-// Muse end is live, honestly unavailable when it is dark. Nothing is
-// inferred or carried over between cycles.
-setInterval(() => {
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-  refreshOrbitData().catch(() => {});
-}, 30000);
+if (typeof window !== 'undefined') window.addEventListener('jarvis:orbit-feeds', annotateAgentRoster);
