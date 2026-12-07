@@ -4,7 +4,7 @@
 .orbit-sector-tab[aria-current=true]{background:#0b3959;border-color:#6be5ff;color:white;box-shadow:inset 0 0 14px #27caff55,0 0 9px #18baff66}
 .orbit-sector-tab svg,.orbit-module svg,.orbit-metric svg{color:#70dfff;flex-shrink:0}
 .orbit-sector{position:absolute;top:0;width:900px;transform-origin:top left;color:#d7f4ff;isolation:isolate;container-type:inline-size}
-.orbit-sector-shell{display:grid;gap:10px;padding:14px;border:1px solid #4ca7d8;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#075d9255,transparent 60%),linear-gradient(145deg,#06111eec,#071b2ef5),url('hud/cleveland-command.webp') center/cover;box-shadow:inset 0 0 40px #0874ae42,0 0 20px #1b9ee330;min-height:530px}
+.orbit-sector-shell{display:grid;gap:10px;padding:14px;border:1px solid #4ca7d8;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#075d9255,transparent 60%),linear-gradient(145deg,#06111eec,#071b2ef5);box-shadow:inset 0 0 40px #0874ae42,0 0 20px #1b9ee330;min-height:530px}
 .orbit-sector-title{text-align:center;display:grid;gap:4px;padding:10px;border:1px solid #438eb6;background:linear-gradient(90deg,#092439,#061421,#092439);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
 .orbit-sector-title h2{font-size:clamp(18px,4cqw,28px);margin:0;color:#e0f8ff;letter-spacing:.07em;text-transform:uppercase}
 .orbit-sector-title small,.orbit-sector-title span,.orbit-sector-footer{font:10px system-ui;letter-spacing:.1em;color:#8fc9e5}
@@ -30,7 +30,7 @@
 .orbit-view.orbit-mouse-dragging{cursor:grabbing;user-select:none}
 
 /* Approved holographic styling: original orbit positioning and command fabric preserved. */
-.orbit-sector-shell{gap:10px;background:radial-gradient(ellipse at 50% 38%,#0c76b86b,transparent 62%),linear-gradient(155deg,#040f1df0,#06182cf7),url("hud/cleveland-command.webp") center/cover;box-shadow:inset 0 0 42px #0a86cc52,0 0 24px #1b9ee340;min-height:540px}
+.orbit-sector-shell{gap:10px;background:radial-gradient(ellipse at 50% 38%,#0c76b86b,transparent 62%),linear-gradient(155deg,#040f1df0,#06182cf7);box-shadow:inset 0 0 42px #0a86cc52,0 0 24px #1b9ee340;min-height:540px}
 .orbit-sector-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font:700 9px system-ui;letter-spacing:.1em;color:#6ce3ff}
 .orbit-sector-title .orbit-sector-meta span{font:inherit;color:inherit}
 .orbit-sector-title h2{font-size:clamp(18px,3.8cqw,26px);text-shadow:0 0 12px #2ceeff73}
@@ -112,7 +112,7 @@ body.reduce .orbit-glow-layer,body[data-effects] .orbit-glow-layer,.orbit-system
 .orbit-sector-footer p { margin: 8px 0 0; }
 
 /* Second approved script: fixed-width panoramic mini-desktop styling. */
-.md-bridge-frame{display:grid;gap:8px;padding:12px;border:1px solid #38bdf8;border-radius:16px;background:radial-gradient(ellipse at 50% 42%,rgba(14,130,198,.45),transparent 64%),linear-gradient(160deg,rgba(3,12,26,.96),rgba(5,22,42,.98)),url("hud/cleveland-command.webp") center/cover;box-shadow:inset 0 0 50px rgba(14,165,233,.28),0 0 28px rgba(56,189,248,.25)}
+.md-bridge-frame{display:grid;gap:8px;padding:12px;border:1px solid #38bdf8;border-radius:16px;background:radial-gradient(ellipse at 50% 42%,rgba(14,130,198,.45),transparent 64%),linear-gradient(160deg,rgba(3,12,26,.96),rgba(5,22,42,.98));box-shadow:inset 0 0 50px rgba(14,165,233,.28),0 0 28px rgba(56,189,248,.25)}
 .md-top-bar{display:grid;grid-template-columns:260px minmax(0,1fr) 260px;align-items:center;gap:10px}
 .md-brand-badge{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid rgba(56,189,248,.45);border-radius:8px;background:rgba(5,20,38,.88)}
 .md-brand-badge svg{color:#38bdf8;flex-shrink:0}
@@ -195,7 +195,7 @@ body.reduce .orbit-glow-layer,body[data-effects] .orbit-glow-layer,.orbit-system
 .md-bridge-frame {
   padding:8px 20px 12px;
   gap:8px;
-  background:linear-gradient(#02091515,#020d2070 70%,#020a1766),url("hud/orbit-bridge.webp") center/100% 100%;
+  background:radial-gradient(ellipse at 50% 40%,#144b793f,transparent 62%),#050b13;
   border-radius:3px;
 }
 .md-masthead,.md-masthead span {
