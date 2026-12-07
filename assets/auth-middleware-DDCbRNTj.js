@@ -1,0 +1,1 @@
+import{_t as e}from"./index-7ivy-vI8.js";var t=e({type:`function`});export{t};
