@@ -531,14 +531,15 @@ function toggleDockVoice() {
 const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
-const zoomStored=read('device-zoom-v1',{});
-const orbitZooms=zoomStored&&typeof zoomStored==='object'&&!Array.isArray(zoomStored)?zoomStored:{};
+// Start each page load at the owner-approved panoramic zoom. Manual zoom remains available for the session.
+const orbitZooms=Object.create(null);
+const DEFAULT_ORBIT_ZOOM=0.48;
 const zoomKey=ws=>(phoneOrbit.matches?'phone:':'desktop:')+ws;
 const savedZoom=ws=>{const n=orbitZooms[zoomKey(ws)];return typeof n==='number'&&Number.isFinite(n)&&n>=.18&&n<=1.4?n:undefined;};
 const phoneOrbit=matchMedia('(max-width: 700px)');
-let orbitLayout=read('orbit-layout',null);
-const stackedOrbit=()=>orbitLayout==='stacked'||(orbitLayout===null&&phoneOrbit.matches);
-const orbitZoom=()=>stackedOrbit()?1:savedZoom(state.ws)??(window.innerWidth<430?0.78:1);
+let orbitLayout=read('orbit-layout-v2',null);
+const stackedOrbit=()=>orbitLayout==='stacked';
+const orbitZoom=()=>stackedOrbit()?1:(savedZoom(state.ws)??DEFAULT_ORBIT_ZOOM);
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -709,7 +710,7 @@ document.addEventListener('scroll',event=>{
   if(orbitFrame) cancelAnimationFrame(orbitFrame);
   orbitFrame=requestAnimationFrame(()=>{
     if(!view.isConnected) return;
-    const scale=stackedOrbit()?1:(savedZoom(view.dataset.orbitWorkspace)??1);
+    const scale=stackedOrbit()?1:(savedZoom(view.dataset.orbitWorkspace)??DEFAULT_ORBIT_ZOOM);
     const span=orbitSize*scale;
     const midpoint=view.scrollLeft+view.clientWidth/2;
     if(midpoint<span*.5) view.scrollLeft+=span;
@@ -732,7 +733,6 @@ layer.addEventListener('close',()=>queueMicrotask(refreshSectors));
 function setOrbitZoom(view,requested,focal=view.clientWidth/2,world=(view.scrollLeft+focal)/orbitZoom()) {
   if(stackedOrbit())return;
   orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
-  try{save('device-zoom-v1',orbitZooms);}catch{}
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=world*orbitZoom()-focal;
   orbitViews[state.ws]=orbitWrap((view.scrollLeft+view.clientWidth/2)/orbitZoom());
@@ -1178,7 +1178,7 @@ document.addEventListener('click',async e=>{
     case 'orbit-step': stepOrbit(Number(arg)); break;
     case 'orbit-layout':
       orbitLayout=stackedOrbit()?'orbit':'stacked';
-      save('orbit-layout',orbitLayout);
+      save('orbit-layout-v2',orbitLayout);
       refreshHUD(button);
       break;
     case 'orbit-sector': {
