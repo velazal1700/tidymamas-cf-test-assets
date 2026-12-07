@@ -120,7 +120,7 @@ export const sectors = [
     "section": "SECTION 03",
     "name": "SECTION 03 — CAPITAL & BUSINESS MATRIX",
     "shortName": "Capital & Business Matrix",
-    "subtitle": "BUSINESSES / FINANCE / PAYCHECK / GROWTH",
+    "subtitle": "BUSINESSES / FINANCE / GROWTH",
     "x": 3900,
     "icon": "chart",
     "core": "CAPITAL MATRIX · BUSINESS REVENUE CORE",
@@ -326,12 +326,13 @@ const known=(live,records)=>({
 });
 const states=new Set(['connected','setup_required','unavailable','reauthenticate','rejected']);
 export function getFeed(id,owner){
+  if(owner?.ownerLocked?.())return {state:'reauthenticate',value:null,rows:[],label:'Awaiting link',source:'Owner session'};
   if(id==='finance')return getFeed('personal-finance',owner);
   if(id==='calculator')return {state:'connected',value:null,rows:[],label:'Local calculator · no connector required',source:'On-device arithmetic tool',unit:'count'};
   const baseFeeds=known(owner?.live||{},owner?.records||{});
   const base=Object.hasOwn(baseFeeds,id)?baseFeeds[id]:null;
   const hasRows=({routes:'bookings',availability:'week',logistics:'week',escalations:'open'})[id];
-  if(base&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return {...base,observedAt:owner.dashboardObservedAt};
+  if(base&&owner?.sourceHealth!=='unavailable'&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return {...base,observedAt:owner.dashboardObservedAt};
   const feed=owner?.orbitFeeds&&Object.hasOwn(owner.orbitFeeds,id)?owner.orbitFeeds[id]:null;
   if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Awaiting link',source:'Muse connection required'};
   if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:'Awaiting link',source:clean(feed.source)||'Owner-gated connector'};

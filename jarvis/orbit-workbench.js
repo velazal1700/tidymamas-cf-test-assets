@@ -1,5 +1,6 @@
 // Owner-gated module workbench. No private data is written to browser storage.
 import {unwrapOrbitResult} from './orbit-bridge-feeds.js';
+import {specializedPanel,bindSpecialized,ownerFieldForm,entryData,describeOwnerFields} from './orbit-specialized.js';
 const kinds={family:'family',vehicles:'vehicle',pets:'pet',work:'work-log','work-log':'work-log',factory:'biz-factory',production:'product',expansion:'biz-goal',notes:'knowledge',radar:'intel','pet-readings':'pet-reading'};
 const taskIds=new Set(['tasks','home-tasks','high-tasks','agenda']);
 const workspaceModules={command:['command','missions','tasks','muse'],intelligence:['neural','agents','memory','sentinel','radar','simulator'],life:['family','vehicles','pets','work','calculator','home-tasks','maintenance','notes','supplies','routines','agenda','utilities'],operations:['missions','tasks','factory','production','resources','logistics','routes','assignments','performance','playbook'],capital:['businesses','revenue','capital-flow','finance','payroll','margin','forecast','accounts','subscriptions','payouts','growth','tax','bills'],integrations:['connectors','neural','muse','social','publishing'],setup:['connectors','operations-settings','policy'],settings:['operations-settings','policy'],muse:['muse','collaboration','agents'],tidymamas:['routes','availability','workforce','revenue','accounts','growth','publishing'],home:['command','neural','tasks','approvals','connectors']};
@@ -13,7 +14,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
   const name=id=>definitions[id]?.[0]||id;
   const scope=id=>['home-tasks','agenda'].includes(id)?'personal':undefined;
   const supported=id=>Object.hasOwn(kinds,id)||taskIds.has(id);
-  const linked=()=>typeof owner.orbitInvoke==='function'&&!offline();
+  const linked=()=>typeof owner.orbitInvoke==='function'&&!offline()&&!owner.ownerLocked?.();
   const field=v=>typeof v==='string'?v:'';
   const safeId=v=>typeof v==='string'&&/^[\w-]{1,80}$/.test(v);
   function observe(){
@@ -29,7 +30,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
   function related(id){const s=sectors.find(s=>s.id===sector(id));return [...new Set([...(s?.modules||[]),...(s?.featured||[])])].filter(k=>k!==id&&definitions[k]).slice(0,8);}
   function directory(ws){const {click,escape}=ui();return '<section class="glass upgrade-panel wb-directory"><h3>Module workspaces</h3><div class="wb-links">'+(workspaceModules[ws]||[]).filter(id=>definitions[id]).map(id=>click('detail:orbit-module/'+id,escape(name(id)),'mini')).join('')+'</div></section>';}
   function rows(id,p){
-    if(p.records!==null)return p.records.map(r=>({id:r.id,title:r.title,detail:taskIds.has(id)?[r.notes,r.due_date,r.priority].filter(Boolean).join(' · '):[r.kind,r.updated_at].filter(Boolean).join(' · '),status:taskIds.has(id)?(r.completed?'Completed':'Open'):field(r.status)}));
+    if(p.records!==null)return p.records.map(r=>({id:r.id,title:r.title,detail:taskIds.has(id)?[r.notes,r.due_date,r.priority].filter(Boolean).join(' · '):[describeOwnerFields(id,r),r.updated_at].filter(Boolean).join(' · '),status:taskIds.has(id)?(r.completed?'Completed':'Open'):field(r.status)}));
     return read(id).rows.map(r=>({title:r.title,detail:r.detail,status:r.status}));
   }
   function filtered(id,p){const q=p.query.trim().toLowerCase();let a=rows(id,p).filter(r=>(!p.status||r.status===p.status)&&(!q||[r.title,r.detail,r.status].join(' ').toLowerCase().includes(q)));if(p.sort!=='source')a.sort((x,y)=>String(x.title).localeCompare(String(y.title))*(p.sort==='za'?-1:1));return a;}
@@ -42,7 +43,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     return '<form class="wb-editor" data-wb-editor="'+id+'"><h4>'+(selected?'Edit selected record':'Create record')+'</h4><label>Title<input name="title" required maxlength="200" value="'+escape(selected?.title||'')+'"></label>'+
       (task?'<label>Notes<textarea name="notes" maxlength="1000">'+escape(selected?.notes||'')+'</textarea></label><label>Due date<input type="date" name="due" value="'+escape(selected?.due_date||'')+'"></label><label>Priority<select name="priority">'+['low','normal','high'].map(v=>'<option'+(v===(selected?.priority||'normal')?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
         (selected?'<label><input name="completed" type="checkbox"'+(selected.completed?' checked':'')+'> Completed</label>':'<label>Scope<select name="scope">'+(scope(id)?'<option value="personal">Personal</option>':'<option value="">Choose scope</option><option value="personal">Personal</option><option value="tidymamas">TidyMamas</option>')+'</select></label>'):
-        '<label>Record status<input name="status" maxlength="40" value="'+escape(selected?.status||'')+'"></label>')+
+        '<label>Record status<input name="status" maxlength="40" value="'+escape(selected?.status||'')+'"></label>'+ownerFieldForm(id,selected,escape))+
       '<label><input type="checkbox" required name="confirm"> Confirm this owner-authorized change</label><button type="submit" class="primary"'+(busy?' disabled':'')+'>Save record</button><p role="status" data-wb-result></p></form>'+
       (selected?click('wb-new:'+id,'New record instead','mini'):'');
   }
@@ -56,7 +57,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     const {escape,click}=ui(),f=read(id),p=page(id),s=sector(id),mode=actionModes[id],h=history.get(id)||[];
     const info='<section class="glass upgrade-panel"><h3>Source overview</h3><strong class="wb-value">'+escape(fmt(f))+'</strong><p>'+escape(f.label)+'</p><small>'+escape(f.source)+' · '+escape(f.state.replaceAll('_',' '))+' · '+escape(f.observedAt||'Source timestamp unavailable')+'</small></section>';
     const actions='<div class="chips">'+click('wb-refresh:'+id,'Refresh source','mini')+(supported(id)&&linked()?click('wb-load:'+id,'Load editable records','mini'):'')+(mode?click('detail:orbit-system/'+s+'/'+mode,'Open '+escape(name(id))+' action','primary'):'')+click('detail:orbit-system/'+s+'/persist','Create owner handoff','mini')+click('detail:orbit-system/'+s+'/sources','Connection diagnostics','mini')+(definitions[id][2]?click(definitions[id][2],'Open existing workspace','mini'):'')+'</div>';
-    return {title:name(id),content:'<div class="wb-page" data-wb-module="'+id+'">'+info+actions+'<p role="status" class="muted">'+escape(p.error|| (p.loadedAt?'Records loaded '+p.loadedAt:''))+'</p><section class="glass upgrade-panel"><h3>Records</h3>'+table(id)+'</section><section class="glass upgrade-panel"><h3>Record management</h3>'+editor(id,p)+'</section>'+
+    return {title:name(id),content:'<div class="wb-page" data-wb-module="'+id+'">'+info+actions+specializedPanel(id,owner,ui(),getFeed)+'<p role="status" class="muted">'+escape(p.error|| (p.loadedAt?'Records loaded '+p.loadedAt:''))+'</p><section class="glass upgrade-panel"><h3>Records</h3>'+table(id)+'</section><section class="glass upgrade-panel"><h3>Record management</h3>'+editor(id,p)+'</section>'+
       (id==='calculator'?legacy.content:'')+'<details class="glass upgrade-panel"><summary>Observed session history</summary>'+h.map(v=>'<p>'+escape(v.seenAt)+' · '+escape(v.state)+' · '+escape(fmt(v))+'</p>').join('')+'<small>Session observations only; not an audit log.</small></details><section class="glass upgrade-panel"><h3>Related modules</h3><div class="wb-links">'+related(id).map(k=>click('detail:orbit-module/'+k,escape(name(k)),'mini')).join('')+'</div><a class="mini" href="/admin">Open owner HQ</a></section></div>'};
   }
   async function load(id){const p=page(id);if(!supported(id)||!linked()){p.error='Owner connector unavailable.';return;}p.records=null;p.selected='';p.error='';try{
@@ -77,7 +78,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     if(kind==='wb-page')p.page=Math.max(0,p.page+Number(val));
     if(document.querySelector('#layer [data-wb-module="'+id+'"]'))open('orbit-module/'+id,true);
   }
-  function bind(root){const node=root.querySelector('[data-wb-module]');if(!node)return;const id=node.dataset.wbModule,p=page(id);
+  function bind(root){bindSpecialized(root);const node=root.querySelector('[data-wb-module]');if(!node)return;const id=node.dataset.wbModule,p=page(id);
     const update=()=>{p.page=0;node.querySelector('[data-wb-list]').innerHTML=list(id);};
     node.querySelector('[data-wb-query]').addEventListener('input',e=>{p.query=e.target.value;update();});
     node.querySelector('[data-wb-status]').addEventListener('change',e=>{p.status=e.target.value;update();});
@@ -88,13 +89,14 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
       if(p.selected&&!existing)return;
       const task=taskIds.has(id),input={title};
       if(task){Object.assign(input,{notes:String(d.get('notes')||''),priority:String(d.get('priority')),due_date:String(d.get('due')||'')||null});if(existing)input.completed=d.has('completed');else{const business=d.get('scope');if(!['personal','tidymamas'].includes(business)){out.textContent='Choose scope.';return;}input.business=business;}}
-      else {input.status=String(d.get('status')||'')||null;if(!existing)input.kind=kinds[id];}
+      else {input.status=String(d.get('status')||'')||null;if(!existing)input.kind=kinds[id];try{const data=entryData(id,existing,d);if(data!==undefined)input.data=data;}catch{out.textContent='Check the entered fields and record size.';return;}}
       const command={operation:(task?'tasks.':'entries.')+(existing?'update':'create'),...(existing?{id:existing.id}:{}),input};
       busy=true;const submit=form.querySelector('button[type=submit]');submit.disabled=true;
-      try{const r=unwrapOrbitResult(await owner.orbitInvoke(command));if(r.state!=='connected'||!safeId(r.data?.id)||(existing&&r.data.id!==existing.id))throw Error();out.textContent='Owner record returned: '+r.data.id;await load(id);try{await owner.refreshOrbitData?.();}catch{}p.error='Owner record saved. Reloaded record list.';if(node.isConnected)open('orbit-module/'+id,true);}
+      try{if(existing){const check=unwrapOrbitResult(await owner.orbitInvoke({operation:task?'tasks.list':'entries.list',input:task?{filter:'all',...(scope(id)?{business:scope(id)}:{})}:{kind:kinds[id]}}));const fresh=(task?check.data?.tasks:check.data?.entries)?.find(x=>x.id===existing.id);if(check.state!=='connected'||!fresh||JSON.stringify(fresh)!==JSON.stringify(existing)){out.textContent='Record changed or unavailable. Reload before editing.';return;}}const r=unwrapOrbitResult(await owner.orbitInvoke(command));if(r.state!=='connected'||!safeId(r.data?.id)||(existing&&r.data.id!==existing.id))throw Error();out.textContent='Owner record returned: '+r.data.id;await load(id);const reloaded=p.records!==null;try{await owner.refreshOrbitData?.();}catch{}p.error=reloaded?'Owner record saved. Reloaded record list.':'Owner save confirmed; reload failed. Refresh before editing again.';if(node.isConnected)open('orbit-module/'+id,true);}
       catch{out.textContent='Save not confirmed. Reload records before trying again.';}
       finally{busy=false;if(submit.isConnected)submit.disabled=false;}
     });
   }
+  document.addEventListener('jarvis:owner-locked',()=>{views.clear();history.clear();});
   return {detail,directory,observe,action,bind};
 }

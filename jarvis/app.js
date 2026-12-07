@@ -233,18 +233,18 @@ function publishingQueue(expanded=false) {
   return '<section class="glass upgrade-panel publish-queue">'+titlebar('Publishing Queue',filtered.length+' of '+entries.length+' posts',expanded?'':click('detail:publish-queue','Full view '+arrow,'mini open-widget'))+
     '<div class="chips chip-controls" aria-label="Platform filters">'+filter('platform',platforms,state.platform)+'</div>'+
     '<div class="chips chip-controls" aria-label="Status filters">'+filter('post-status',postStatuses,state.postStatus)+'</div>'+
-    '<div class="queue-list">'+(filtered.length?filtered.map(post=>click('detail:post-preview/'+post.index,'<span class="post-date">'+post.date+'<small>'+post.monthLabel+'</small></span><span class="row-name"><strong>'+post.name+'</strong><small>'+post.platform+' · '+post.time+'</small></span><span class="pill">'+post.status+'</span>'+arrow,'record-row')).join(''):'<p class="empty">No posts match these filters.</p>')+'</div></section>';
+    '<div class="queue-list">'+(filtered.length?filtered.map(post=>click('detail:post-preview/'+post.index,'<span class="post-date">'+escape(post.date)+'<small>'+escape(post.monthLabel)+'</small></span><span class="row-name"><strong>'+escape(post.name)+'</strong><small>'+escape(post.platform)+' · '+escape(post.time)+'</small></span><span class="pill">'+escape(post.status)+'</span>'+arrow,'record-row')).join(''):'<p class="empty">No posts match these filters.</p>')+'</div></section>';
 }
 const platforms=['All','Instagram','Facebook'],postStatuses=['All','Draft','In review','Scheduled'];
 function postPreview(index) {
   const post=currentSocial()[index];
   if(!post) return '';
   const landscape=state.previewFormat==='Landscape';
-  return '<div class="post-preview"><div class="glass mock-post '+(landscape?'wide-post':'')+'"><span>'+post.platform+'</span><strong>'+post.name+'</strong><small>TidyMamas · Content preview</small></div>'+
+  return '<div class="post-preview"><div class="glass mock-post '+(landscape?'wide-post':'')+'"><span>'+escape(post.platform)+'</span><strong>'+escape(post.name)+'</strong><small>TidyMamas · Content preview</small></div>'+
     '<div class="glass upgrade-panel"><div class="chips">'+['Portrait','Landscape'].map(format=>click('preview-format:'+format,format,'mini','aria-pressed="'+(format===state.previewFormat)+'"')).join('')+'</div>'+
-    '<dl class="record-detail"><div><dt>Platform</dt><dd>'+post.platform+'</dd></div><div><dt>Publishing window</dt><dd>'+post.monthLabel+' '+post.date+' · '+post.time+'</dd></div><div><dt>Status</dt><dd>'+post.status+'</dd></div></dl><div class="chips">'+
+    '<dl class="record-detail"><div><dt>Platform</dt><dd>'+escape(post.platform)+'</dd></div><div><dt>Publishing window</dt><dd>'+escape(post.monthLabel)+' '+escape(post.date)+' · '+escape(post.time)+'</dd></div><div><dt>Status</dt><dd>'+escape(post.status)+'</dd></div></dl><div class="chips">'+
     click('detail:record/social/'+index,'Open post record '+arrow,'mini')+
-    (post.status==='Scheduled'?'':click('update:social/'+index,'Mark scheduled','primary'))+'</div></div></div>';
+    '<a class="mini" href="/admin">Manage in owner HQ</a>'+'</div></div></div>';
 }
 const landmarkNodes={
   overview:['Downtown core','Cuyahoga River · Cleveland, OH','routes','Open route forecast'],
@@ -529,7 +529,8 @@ function toggleDockVoice() {
 const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
-const orbitZooms=read('device-zoom-v1',{});
+const zoomStored=read('device-zoom-v1',{});
+const orbitZooms=zoomStored&&typeof zoomStored==='object'&&!Array.isArray(zoomStored)?zoomStored:{};
 const zoomKey=ws=>(phoneOrbit.matches?'phone:':'desktop:')+ws;
 const savedZoom=ws=>{const n=orbitZooms[zoomKey(ws)];return typeof n==='number'&&Number.isFinite(n)&&n>=.18&&n<=1.4?n:undefined;};
 const phoneOrbit=matchMedia('(max-width: 700px)');
@@ -944,7 +945,7 @@ function render() {
     workspaceLinks:nav(),sectionLinks:sectionNav(),records:recordWidget,
     routes:routeForecast(),forecast:forecast(),triage:alertWidget(),
     signalLab:id===3&&!biz?signalLab():'', publishingQueue:id===4&&biz?publishingQueue():'',
-    clients:records.clients,leads:records.leads,gauges:live.gauges,chronosTimes:live.todayTimeline,wave,widget:renderWidget,
+    observedSeries:ownerData.sourceHealth==='unavailable'?[]:live.chartSeries,clients:records.clients,leads:records.leads,gauges:live.gauges,chronosTimes:live.todayTimeline,wave,widget:renderWidget,
     atlas:biz&&id!==1?atlasMarkup():'',
     businessMap:biz&&id===1?businessMapMarkup():'',
     queueCount:state.queue.length,online:!offline(),
@@ -1155,6 +1156,7 @@ function updateRecord() {notify('No server update performed. Use the owner HQ fo
 document.addEventListener('click',async e=>{
   const button=e.target.closest('[data-action]');
   if(!button) return;
+  if(ownerData.ownerLocked())return;
   const [kind,...args]=button.dataset.action.split(':');
   const arg=args.join(':');
   if(kind!=='voice') detent();
@@ -1477,8 +1479,8 @@ sampleSignals();
 fromURL();
 ownerData.startOwnerRefresh();
 flush();
-setInterval(updateAtlasClock,1000);
-setInterval(orbitUpdateReadings,1000);
-setInterval(refreshSectors,1000);
-setInterval(refreshSignalDisplay,10000);
-setInterval(refreshDockWeather,60000);
+const whileVisible=fn=>()=>{if(!document.hidden&&!ownerData.ownerLocked())fn();};
+setInterval(whileVisible(()=>{updateAtlasClock();orbitUpdateReadings();refreshSectors();}),1000);
+setInterval(whileVisible(refreshSignalDisplay),10000);
+setInterval(whileVisible(refreshDockWeather),60000);
+document.addEventListener('visibilitychange',whileVisible(()=>{updateAtlasClock();orbitUpdateReadings();refreshSectors();}));

@@ -72,6 +72,7 @@ const rpcHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/json' };
 
 async function rpcGet(id) {
   const res = await fetch('/_serverFn/' + id, { headers: rpcHeaders, credentials: 'same-origin', cache: 'no-store' });
+  if(res.status===401||res.status===403){lock();throw Error('Owner session closed');}
   if (!res.ok) throw new Error('Request failed (' + res.status + ')');
   return unwrapFrame(await res.json());
 }
