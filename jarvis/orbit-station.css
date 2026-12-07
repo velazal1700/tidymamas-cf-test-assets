@@ -1,0 +1,92 @@
+/* The station sits in world space. Every copy of the orbit uses the same art. */
+.orbit-room {
+  --station-line: #74d6fc5e;
+  --station-glass: linear-gradient(150deg,#0c294c80,#030b1d9c);
+  --station-control: linear-gradient(150deg,#14395865,#05142679);
+  --station-height:clamp(560px,94svh,910px);
+}
+.orbit-room .orbit-track {
+  background:
+    linear-gradient(180deg,#02091665 0%,transparent 14%,transparent 76%,#020916 100%) 0 0/100% var(--station-height) no-repeat,
+    url("hud/orbit-command-station.webp") calc(var(--station-tile-width,3900px) / -2) 0/var(--station-tile-width,3900px) var(--station-height) repeat-x,
+    #020916;
+}
+.orbit-track > :is(.orbit-cockpit,.orbit-sector) {top:28px}
+.orbit-room[data-layout="stacked"] .orbit-track > :is(.orbit-cockpit,.orbit-sector) {top:12px}
+
+/* One suspended instrument frame for Core and the five facing desktops. */
+.orbit-room[data-layout="orbit"] .md-bridge-frame,
+.orbit-room[data-layout="orbit"] .md-desktop-sector > .orbit-system {margin-inline:28px}
+.orbit-room .md-bridge-frame {
+  position:relative;
+  isolation:isolate;
+  background:linear-gradient(180deg,#081a3287,#081a3226 32%,#05132645 86%,#07172b85);
+  border:1px solid #76d8ff65;
+  box-shadow:0 0 16px #32b5ec3d,0 20px 38px #01060f91,inset 0 0 20px #52c6ff1f;
+}
+.orbit-room .md-bridge-frame::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:auto 8% -28px;
+  height:26px;
+  border-radius:50%;
+  background:radial-gradient(ellipse,#43c1fc43,transparent 70%);
+  box-shadow:0 14px 24px #02081599;
+}
+.orbit-room .md-bridge-frame::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:-1px 14% auto;
+  height:2px;
+  background:linear-gradient(90deg,transparent,#75e3ffc2 35%,#d0f8ff 50%,#75e3ffc2 65%,transparent);
+  box-shadow:0 0 9px #52c5ff55;
+}
+.orbit-room :is(.glass,.md-brand-badge,.md-chamfer-title,.md-kpi-card,.md-panel,.md-bottom-strip,.md-core-plate,.orbit-system,.orbit-widget,.business-map-plate) {
+  background:var(--station-glass);
+  border-color:var(--station-line);
+  backdrop-filter:none;
+}
+.orbit-room :is(.orbit-widget,.atlas-bento .glass,.business-atlas-workspace .glass) {
+  background:var(--station-glass);
+  border-color:var(--station-line);
+}
+.orbit-room :is(.core-row,.md-dir-btn,.md-orb-node,.md-mini-btn,.md-tab,.md-bstat,.md-diag-row,.orbit-queue-heading,.orbit-queue-row,.md-cta-btn,.orbit-link-card,.orbit-system-row,.orbit-system-controls button,.orbit-widget-tools button,.orbit-widget-tools summary,.orbit-sector-tab,.mini,.md-pill-view,.core-voice-button,.alert-row) {
+  background:var(--station-control);
+  border-color:var(--station-line);
+}
+.orbit-room :is(.core-map .atlas-viewport,.atlas-viewport,.business-map-stage) {
+  background:radial-gradient(ellipse at 50% 64%,#09599c5e,#020d2069 70%,#02071387);
+}
+.orbit-room :is(.md-stage-top,.atlas-readout,.orbit-system-strip,.orbit-toolbar,.orbit-sector-navigation,.orbit-sector-menu) {
+  background:#0415288c;
+}
+.orbit-room .md-hologram-art {mix-blend-mode:screen}
+.orbit-room :is(button[aria-current="true"],button[aria-pressed="true"],button:hover) {
+  border-color:#8ee8ff;
+}
+.orbit-room :is(button[aria-current="true"],button[aria-pressed="true"]) {background:#13658d9f}
+body[data-voice-dock] .jarvis-dock {
+  background:#06182bc9;
+  border-color:#74d6fc81;
+  backdrop-filter:blur(7px);
+}
+body[data-voice-dock] .jarvis-dock .mini {background:#12426570}
+body[data-voice-dock] #layer {background:#051426b8;backdrop-filter:blur(8px)}
+body[data-voice-dock] #layer :is(.glass,.detail-shell) {
+  background:linear-gradient(145deg,#0d284b8f,#0513267d);
+  border-color:#74d6fc5e;
+}
+@media (prefers-contrast:more){
+  .orbit-room {
+    --station-glass:linear-gradient(150deg,#0a2039e6,#030b1df2);
+    --station-control:linear-gradient(150deg,#123c5be6,#051426e6);
+    --station-line:#8ce7ffb3;
+  }
+}
+@media (forced-colors:active){
+  .orbit-room .orbit-track {background:Canvas}
+  .orbit-room .md-bridge-frame::before,.orbit-room .md-bridge-frame::after {display:none}
+}

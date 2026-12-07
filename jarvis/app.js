@@ -666,6 +666,8 @@ function orbitPosition(view) {
   }
   track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...(stacked?[]:items.map(item=>item.y+135)))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
+  // Two identical panoramas per turn keep the carry-over exact when the scroll view recenters.
+  track.style.setProperty('--station-tile-width',(orbitSize*scale/2)+'px');
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
   const formatted=String(bearing).padStart(3,'0')+'°';
