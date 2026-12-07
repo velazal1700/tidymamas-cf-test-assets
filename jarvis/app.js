@@ -603,6 +603,7 @@ function orbitPosition(view) {
   if(stacked)track.style.setProperty('--orbit-stack-width',Math.min(560,view.clientWidth)+'px');
   else track.style.removeProperty('--orbit-stack-width');
   const center=Math.round(midpoint/orbitSize)*orbitSize;
+  cockpit.toggleAttribute('data-facing',active.id==='front');
   cockpit.toggleAttribute('inert',stacked&&active.id!=='front');
   cockpit.classList.toggle('orbit-inactive-stack',stacked&&active.id!=='front');
   cockpit.style.left=(center-cockpit.offsetWidth/2)*scale+'px';
@@ -611,7 +612,9 @@ function orbitPosition(view) {
   for(const node of view.querySelectorAll('[data-orbit-sector]')){
     const x=Number(node.dataset.orbitX);
     const width=stacked?Math.min(560,view.clientWidth):1180;
-    const visible=!stacked||node.dataset.orbitSector===active.id;
+    const facing=node.dataset.orbitSector===active.id;
+    const visible=!stacked||facing;
+    node.toggleAttribute('data-facing',facing);
     node.toggleAttribute('inert',!visible);
     node.classList.toggle('orbit-inactive-stack',!visible);
     node.style.width=width+'px';

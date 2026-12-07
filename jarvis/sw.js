@@ -1,6 +1,6 @@
 const base = new URL('.', self.location.href);
 const cachePrefix = 'jarvis-demo:' + base.pathname + ':';
-const cacheName = cachePrefix + 'v34-orbit-station';
+const cacheName = cachePrefix + 'v35-station-lighting';
 const entry = new URL('index.html', base).href;
 const assets = [
   '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css', 'orbit-theme.css', 'core-desktop.css', 'core-desktop.js', 'orbit-station.css',
