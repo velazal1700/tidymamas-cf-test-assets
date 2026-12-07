@@ -19,10 +19,10 @@ const save = (key, value) => localStorage.setItem('jarvis-' + key, JSON.stringif
 const state = {
   design:theme('design'), biz:theme('biz'), ws:'home', panel:'overview',
   offline:read('offline',false), haptic:read('haptic',true), motion:read('motion',true),
-  queue:read('queue',[]), changes:read('changes',{}), resolved:read('resolved',[]),
-  muse:read('muse',false), day:0, month:0, horizon:7,
+  queue:[], changes:{}, resolved:[],
+  muse:false, day:0, month:0, horizon:7,
   looks:read('looks',{}), channel:'link', sample:34, frozen:false,
-  platform:'All', postStatus:'All', previewFormat:'Portrait', landmark:'overview', dispatch:read('dispatch','')
+  platform:'All', postStatus:'All', previewFormat:'Portrait', landmark:'overview', dispatch:''
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -35,10 +35,7 @@ const icon = (name, size = 18) => '<svg width="'+size+'" height="'+size+'" viewB
 const label = id => business.find(x=>x[0]===id)?.[1] || workspaces.find(x=>x[0]===id)?.[1] || id;
 const offline = () => state.offline || !navigator.onLine;
 const triageRecords = {booking:['bookings',3],invoice:['money',4],lead:['leads',0]};
-const pending = () => alerts.filter(([id])=>{
-  const [section,index]=triageRecords[id];
-  return !state.resolved.includes(id) && !state.changes[section+index];
-});
+const pending = () => alerts;
 const click = (action, text, cls='', extra='') => '<button type="button" class="'+cls+'" data-action="'+action+'" '+extra+'>'+text+'</button>';
 const arrow = icon('arrow',16);
 const wave = (count=34) => '<span class="wave" aria-hidden="true">'+Array.from({length:count},(_,i)=>'<i style="--h:'+Math.round(5+Math.abs(Math.sin(i*1.37)*Math.cos(i*.21))*32)+'px;--i:'+i+'"></i>').join('')+'</span>';
@@ -54,19 +51,12 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=>toast.classList.remove('visible'),2600);
 }
-function flush() {
-  if(offline() || !state.queue.length) return;
-  const count = state.queue.length;
-  state.queue = [];
-  save('queue',state.queue);
-  notify(count+' queued '+(count===1?'change':'changes')+' applied to workspace');
-}
-function commit(message) {
-  if(offline()) {
-    state.queue.push({message,at:new Date().toISOString()});
-    save('queue',state.queue);
-    notify('Saved offline · queued for reconnect');
-  } else notify(message);
+function flush() { /* No local demo queue may be replayed into the owner system. */ }
+async function refreshOwner() {
+  if(offline()) {notify('Offline · no server refresh performed');return;}
+  if(typeof ownerData.refreshOrbitData!=='function'){notify('Owner refresh connector not attached. Reload for the current dashboard.');return;}
+  try {await ownerData.refreshOrbitData();notify('Owner refresh requested; check source diagnostics.');}
+  catch {notify('Owner refresh failed; no update confirmed.');}
 }
 function setRoute(ws,panel='overview',push=true) {
   state.ws = workspaces.some(w=>w[0]===ws) ? ws : 'home';
@@ -157,7 +147,7 @@ const descriptions = {
 };
 function workspacePage() {
   const ws = state.ws;
-  const extra = ws==='capital'?forecast():ws==='operations'?routeForecast():ws==='intelligence'?alertWidget():ws==='muse'?'<div class="detail-stack">'+setting('muse','Muse connection','Enable the voice connector',state.muse)+commandForm()+'</div>':ws==='command'?commandForm():ws==='settings'?preferences():'';
+  const extra = ws==='capital'?forecast():ws==='operations'?routeForecast():ws==='intelligence'?alertWidget():ws==='muse'?'<div class="detail-stack">'+click('detail:orbit-module/muse','Inspect Muse connection','mini')+commandForm()+'</div>':ws==='command'?commandForm():ws==='settings'?preferences():'';
   return '<div class="workspace-grid"><section class="glass workspace-intro"><span class="eyebrow"><i class="signal"></i> '+status()+'</span><h2>'+label(ws)+'</h2><p>'+descriptions[ws]+'</p></section>'+extra+(records[ws]?'<section class="glass record-widget">'+titlebar(label(ws)+' activity','Workspace records',click('detail:workspace/'+ws,'Full view '+arrow,'mini open-widget'))+listRows(ws)+'</section>':'')+'</div>';
 }
 const appearancePresets={
@@ -292,12 +282,8 @@ function atlasMarkup() {
     '<div class="atlas-readout" aria-live="polite"><div><strong>'+name+'</strong><small>'+caption+'</small></div>'+click('detail:'+action,target+' '+arrow,'mini')+'</div></div>';
 }
 function atlasTriage() {
-  const title=titlebar('Dispatch review','Needs Your Eyes',click('detail:triage','Open queue '+arrow,'mini'));
-  const content=state.dispatch?'<p aria-live="polite">'+(state.dispatch==='approved'?'Client confirmation approved.':'Client confirmation skipped.')+'</p>':
-    '<div class="atlas-dispatch"><strong>Dispatch client confirmation</strong><small>Draft ready</small><div class="chips">'+
-    click('atlas-review:approved','Approve','primary')+
-    click('atlas-review:skipped','Skip','mini')+'</div></div>';
-  return '<section class="glass upgrade-panel atlas-triage">'+title+content+'</section>';
+  return '<section class="glass upgrade-panel atlas-triage">'+titlebar('Dispatch review','Needs Your Eyes',click('detail:triage','Open queue '+arrow,'mini'))+
+    '<div class="atlas-dispatch"><strong>Review owner records</strong><small>Dispatch actions require the authenticated owner HQ.</small><a class="mini" href="/admin">Open owner HQ</a></div></section>';
 }
 const clockFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function updateAtlasClock() {
@@ -549,7 +535,7 @@ const orbitWidgets={
   network:['Connectivity','orbit-reading/network',()=>navigator.onLine?'Online':'Offline'],
   motion:['Motion','ws-settings',()=>state.motion?'On':'Off'],
   haptics:['Haptics','ws-settings',()=>state.haptic?'On':'Off'],
-  muse:['Muse status','ws-muse',()=>state.muse?'Ready':'Standby'],
+  muse:['Muse status','ws-muse',()=>getFeed('muse',ownerData).label],
   signals:['Signal Lab','signal-lab',()=>channels[state.channel][0]],
   publishing:['Publishing Queue','publish-queue',()=>currentSocial().filter(post=>post.status!=='Scheduled').length],
   weather:['Cleveland weather','orbit-reading/weather',()=>dockWeather.temperature===null?'Unavailable':dockWeather.temperature+'°F']
@@ -889,7 +875,7 @@ function routeForecast(expanded=false) {
   return '<section class="glass forecast">'+titlebar('Route forecast','Today’s Cleveland route',expanded?'':click('detail:routes','Full view '+arrow,'mini open-widget'))+'<div class="forecast-value"><strong>'+stopsText()+'</strong><span>'+(live.todayWindow||'No cleans today')+'</span></div>'+chart(expanded,true)+'</section>';
 }
 function preferences() {
-  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Queue changes and apply them when you reconnect',state.offline)+click('tilt','Enable device tilt','mini')+'</section>';
+  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+'</section>';
 }
 function setting(key,name,desc,on) {
   return click('toggle:'+key,'<span><strong>'+name+'</strong><small>'+desc+'</small></span><i class="switch '+(on?'on':'')+'"></i>','setting','role="switch" aria-checked="'+on+'"');
@@ -904,7 +890,7 @@ function routeIntent(value) {
   const keys = [['social',/social|post|publish/],['week',/krista|week schedule/],['leads',/lead|prospect/],['open',/open items|tasks/],['bookings',/book|cleaning schedule/],['clients',/client|customer/],['money',/money|invoice|payment/]];
   const match = keys.find(([,re])=>re.test(t));
   if(/needs your eyes|triage|alert/.test(t)) { detail('triage'); return; }
-  if(/sync|refresh/.test(t)) { flush(); render(); notify(offline()?'Offline cache active':'Workspace refreshed'); return; }
+  if(/sync|refresh/.test(t)) { void refreshOwner(); return; }
   if(match) { setRoute('tidymamas',match[0]); notify('Routed to '+label(match[0])); return; }
   const targets = [['capital',/revenue|forecast|capital|finance/],['operations',/route|crew|operation/],['home',/omega|mission|home/],['tidymamas',/business|tidymamas/],...workspaces.map(([id,name])=>[id,new RegExp(name.toLowerCase())])];
   const found = targets.find(([,re])=>re.test(t));
@@ -953,7 +939,7 @@ function detail(id,refresh=false) {
     if(!entry) return;
     const [id,name,desc,target,priority,time] = entry;
     title = name;
-    content = '<div class="glass expanded-row"><div><span class="pill warm">'+priority+'</span><h3>'+label(target)+'</h3><p>'+desc+'</p><small>Detected '+time+' · Cleveland workspace</small></div></div><div class="chips">'+click('detail:record/'+triageRecords[id].join('/'),'Open record '+arrow,'mini')+click('biz:'+target,'Open '+label(target)+arrow,'mini')+click('resolve:'+id,'Mark reviewed','primary')+'</div>';
+    content = '<div class="glass expanded-row"><div><span class="pill warm">'+priority+'</span><h3>'+label(target)+'</h3><p>'+desc+'</p><small>Detected '+time+' · Cleveland workspace</small></div></div><div class="chips">'+click('detail:record/'+triageRecords[id].join('/'),'Open record '+arrow,'mini')+click('biz:'+target,'Open '+label(target)+arrow,'mini')+'<a class="mini" href="/admin">Review in owner HQ</a>'+'</div>';
   } else if(key==='forecast'||key==='routes') {
     const route = key==='routes';
     const outlook = route
@@ -977,9 +963,9 @@ function detail(id,refresh=false) {
     const [ref,name,desc,current,value] = record;
     const post=sub==='social'?currentSocial()[Number(index)]:null;
     const actions = {bookings:'Mark confirmed',clients:'Mark active',money:'Mark paid',week:'Mark confirmed',leads:'Mark contacted',open:'Mark complete',social:'Mark scheduled',integrations:'Toggle connection',setup:'Mark complete'};
-    title=name;
-    content='<section class="glass record-widget"><dl class="record-detail"><div><dt>Reference</dt><dd>'+escape(post?.date??ref)+'</dd></div><div><dt>Workspace</dt><dd>'+label(sub)+'</dd></div><div><dt>Detail</dt><dd>'+desc+'</dd></div><div><dt>Status</dt><dd>'+escape(state.changes[sub+index]||current)+'</dd></div><div><dt>Value / time</dt><dd>'+escape(post?.time??value)+'</dd></div></dl></section><div class="chips">'+
-      (actions[sub]?click('update:'+sub+'/'+index,actions[sub],'primary'):'')+
+    title=escape(name);
+    content='<section class="glass record-widget"><dl class="record-detail"><div><dt>Reference</dt><dd>'+escape(post?.date??ref)+'</dd></div><div><dt>Workspace</dt><dd>'+label(sub)+'</dd></div><div><dt>Detail</dt><dd>'+escape(desc)+'</dd></div><div><dt>Status</dt><dd>'+escape(state.changes[sub+index]||current)+'</dd></div><div><dt>Value / time</dt><dd>'+escape(post?.time??value)+'</dd></div></dl></section><div class="chips">'+
+      (actions[sub]?'<a class="mini" href="/admin">Manage in owner HQ</a>':'')+
       (sub==='muse'||sub==='command'?click('intent:'+name,'Route intent '+arrow,'primary'):'')+
       (sub==='operations'?click('detail:routes','Open route forecast '+arrow,'mini'):'')+
       (sub==='setup'?click('ws:'+(index==='1'?'integrations':index==='2'?'settings':'tidymamas'),'Open workspace '+arrow,'mini'):'')+'</div>';
@@ -997,7 +983,7 @@ function detail(id,refresh=false) {
     content=commandForm()+'<section class="glass record-widget">'+titlebar('Suggested intents','Jump directly to a workspace')+listRows('muse')+'</section>';
   } else if(key==='telemetry') {
     title='Core telemetry';
-    content='<section class="glass record-widget">'+titlebar('OMEGA signal',status())+wave(54)+'<dl class="record-detail"><div><dt>System</dt><dd>'+status()+'</dd></div><div><dt>Voice</dt><dd>'+(state.muse?'Muse connected':'Standby')+'</dd></div><div><dt>Queue</dt><dd>'+state.queue.length+' pending</dd></div><div><dt>Priority items</dt><dd>'+pending().length+'</dd></div></dl></section><div class="chips">'+click('ws:muse','Muse Connector '+arrow,'mini')+click('detail:queue','Offline queue '+arrow,'mini')+'</div>';
+    content='<section class="glass record-widget">'+titlebar('OMEGA signal',status())+wave(54)+'<dl class="record-detail"><div><dt>System</dt><dd>'+status()+'</dd></div><div><dt>Voice</dt><dd>'+escape(getFeed('muse',ownerData).label)+'</dd></div><div><dt>Queue</dt><dd>'+state.queue.length+' pending</dd></div><div><dt>Priority items</dt><dd>'+pending().length+'</dd></div></dl></section><div class="chips">'+click('ws:muse','Muse Connector '+arrow,'mini')+click('detail:queue','Offline queue '+arrow,'mini')+'</div>';
   } else if(key==='queue') {
     title='Offline cache & queue';
     content='<p class="muted">'+(offline()?'Offline mode active':'Connected')+' · '+state.queue.length+' queued actions</p>'+preferences()+state.queue.map(item=>'<article class="glass expanded-row"><strong>'+escape(item.message)+'</strong><small>'+new Date(item.at).toLocaleTimeString()+'</small></article>').join('')+click('sync','Sync now '+arrow,'mini');
@@ -1016,21 +1002,7 @@ function backDetail() {
   const next=detailHistory.pop();
   if(next) detail(next,true);
 }
-function updateRecord(key,index) {
-  const statuses={bookings:'Confirmed',clients:'Active',money:'Paid',week:'Confirmed',leads:'Contacted',open:'Complete',social:'Scheduled',setup:'Complete'};
-  const record = records[key][index];
-  const value = key==='integrations' ? (state.changes[key+index]==='Connected'?'Available':'Connected') : statuses[key];
-  if(!value) return;
-  state.changes[key+index]=value;
-  save('changes',state.changes);
-  if(key==='integrations'&&index==='3') {
-    state.muse=value==='Connected';
-    save('muse',state.muse);
-  }
-  commit(record[1]+' · '+value);
-  render();
-  detail(currentDetail,true);
-}
+function updateRecord() {notify('No server update performed. Use the owner HQ for this record.');}
 document.addEventListener('click',async e=>{
   const button=e.target.closest('[data-action]');
   if(!button) return;
@@ -1121,13 +1093,7 @@ document.addEventListener('click',async e=>{
         refreshHUD(button);
       }
       break;
-    case 'atlas-review':
-      if(state.dispatch||!['approved','skipped'].includes(arg)) break;
-      state.dispatch=arg;
-      save('dispatch',arg);
-      if(arg==='approved') commit('Downtown client confirmation approved');
-      render();
-      break;
+    case 'atlas-review': notify('No dispatch action performed. Use owner HQ.'); break;
     case 'ws': setRoute(arg); break;
     case 'biz':
       setRoute('tidymamas',arg);
@@ -1183,18 +1149,14 @@ document.addEventListener('click',async e=>{
         refreshHUD(button);
         break;
       }
+      if(!['motion','haptic','offline'].includes(arg))break;
       state[arg]=!state[arg]; save(arg,state[arg]);
       flush(); refreshHUD(button);
       break;
-    case 'resolve':
-      if(!state.resolved.includes(arg)) state.resolved.push(arg);
-      save('resolved',state.resolved);commit('Priority item reviewed');render();
-      if(detailHistory.at(-1)==='triage') detailHistory.pop();
-      detail('triage',true);
-      break;
+    case 'resolve': notify('Owner record unchanged. Review it in HQ.'); break;
     case 'update': updateRecord(...arg.split('/')); break;
     case 'intent': routeIntent(arg); break;
-    case 'sync': flush(); render(); if(layer.open) detail(currentDetail,true); if(offline()) notify('Waiting for a connection'); break;
+    case 'sync': await refreshOwner(); break;
     case 'month': state.month+=Number(arg); if(layer.open) detail(currentDetail,true); else render(); break;
     case 'horizon': state.horizon=Number(arg);state.day=0;detail(currentDetail,true);break;
     case 'tilt':

@@ -8,6 +8,7 @@ export const sectors = [
   {id:'life', name:'Life Support Wing', x:4800, icon:'heart', core:'Life support core', modules:['family','vehicles','pets','work','calculator','home-tasks','maintenance','notes','supplies','routines','agenda','utilities'], featured:['family','vehicles','pets','work','calculator','home-tasks'], metrics:['family','vehicles','pets','work']}
 ];
 export const definitions = {
+  'today-completed':['Completed cleans','calendar','detail:business/bookings'], 'today-upcoming':['Upcoming cleans','calendar','detail:routes'], 'active-clients':['Active clients','users','detail:business/clients'], 'quoted-leads':['Quoted leads','target','detail:business/leads'], 'booked-today':['Booked revenue today','chart','detail:business/money'], 'forecast14':['Booked next 14 days','chart','detail:forecast'], 'open-invoices':['Outstanding clean count','inbox','detail:business/money'], 'personal-finance':['Recorded personal balance','chart'], 'bills':['Upcoming recorded bills','calendar'], 'high-tasks':['High-priority open tasks','inbox'], 'work-log':['Work log records','briefcase'], 'pet-readings':['Pet habitat readings','activity'], 'core-activity':['Core activity','activity'], 'agent-tools':['Agent tool roster','layers'],
   command:['Command Center','terminal','detail:command'], missions:['Autonomous Mission Control','target'], tasks:['Task Grid','inbox'], factory:['Factory Operations','layers'], production:['Production Pipeline','layers'], resources:['Resource Management','sliders'], logistics:['Operations Logistics','route'], routes:['Route & Deployment','route','detail:routes'], assignments:['Team Assignments','users'], performance:['Performance Analytics','chart'], playbook:['Automation Playbook','layers'], 'operations-settings':['Operations Settings','settings','ws:settings'],
   workforce:['Workforce Command','users'], approvals:['Approval Center','inbox'], automations:['Automation Lattice','settings'], social:['Social Broadcast','share'], hiring:['Hiring Pipeline','users'], policy:['Policy Queue','inbox'], escalations:['Escalations','eye','detail:business/open'], collaboration:['Collaboration Flow','link'], reviews:['Performance Reviews','chart'], availability:['Crew Availability','calendar','detail:business/week'], publishing:['Social Scheduling','calendar','detail:business/social'],
   neural:['Neural Intelligence Core','activity'], agents:['AI Agent Universe','users'], muse:['Muse Intelligence Bridge','link'], simulator:['Future Simulator','chart','detail:forecast'], memory:['Infinite Memory Vault','layers'], twins:['Business Digital Twins','briefcase','biz:overview'], sentinel:['Sentinel Defense System','eye'], evolution:['Evolution Reactor','settings'], council:['AI Council Chamber','users'], connectors:['Universal Connector Gateway','link'], radar:['Opportunity Radar','target'],
@@ -21,6 +22,13 @@ const clean=(v)=>typeof v==='string'?v.slice(0,500):'';
 const real=(value,label,unit='count',rows=[])=>({state:'connected',value:num(value),label,unit,rows,source:'Owner dashboard · TidyMamas'});
 const row=(title,detail,status='')=>({title,detail,status});
 const known=(live,records)=>({
+  'today-completed':real(live.todayCompleted,'Completed cleans today'),
+  'today-upcoming':real(live.upcomingCount,'Upcoming cleans'),
+  'active-clients':real(live.clientsActive,'Active client records'),
+  'quoted-leads':real(live.leadsQuoted,'Quoted lead records'),
+  'booked-today':real(live.todayBooked,'Booked revenue today','USD'),
+  forecast14:real(live.next14Booked,'Booked next 14 days','USD'),
+  'open-invoices':real(live.owedCount,'Outstanding completed clean count'),
   routes:real(live.todayCount,'Scheduled cleans today','count',(records.bookings||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
   availability:real(null,'Recorded schedule rows','count',(records.week||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
   escalations:real(live.openCount,'Owner attention items','count',(records.open||[]).map(r=>row(r[1],r[2],r[3]))),
