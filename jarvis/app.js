@@ -21,7 +21,7 @@ const state = {
   offline:read('offline',false), haptic:read('haptic',true), motion:read('motion',true),
   queue:[], changes:{}, resolved:[],
   muse:false, day:0, month:0, horizon:7,
-  looks:read('looks',{}), channel:'link', sample:34, frozen:false,
+  looks:read('looks',{}), channel:'link', sample:0, frozen:false,
   platform:'All', postStatus:'All', previewFormat:'Portrait', landmark:'overview', dispatch:''
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,8 +41,8 @@ const arrow = icon('arrow',16);
 const wave = (count=34) => '<span class="wave" aria-hidden="true">'+Array.from({length:count},(_,i)=>'<i style="--h:'+Math.round(5+Math.abs(Math.sin(i*1.37)*Math.cos(i*.21))*32)+'px;--i:'+i+'"></i>').join('')+'</span>';
 const tile = (id,name,value,hint,symbol,tone='') => click('detail:'+id,'<span class="tile-top"><span class="tile-icon">'+icon(symbol)+'</span>'+arrow+'</span><strong>'+value+'</strong><span>'+name+'</span><small>'+hint+'</small>','glass tile '+tone);
 const titlebar = (title,sub,action='') => '<header class="widget-head"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+action+'</header>';
-const listRows = (key, limit) => (records[key] || []).slice(0,limit).map(([id,name,desc,status,value],i)=>{const post=key==='social'?currentSocial()[i]:null;return click('detail:record/'+key+'/'+i,'<span class="row-id">'+(post?.date??id)+'</span><span class="row-name"><strong>'+name+'</strong><small>'+desc+'</small></span><span class="pill '+(/High|Review|Overdue/i.test(status)?'warm':'')+'">'+escape(state.changes[key+i] || status)+'</span><span class="row-value">'+(post?.time??value)+'</span>'+icon('chevron',15),'record-row');}).join('');
-const status = () => offline() ? 'Offline cache' : pending().length ? 'Priority review' : 'Operational';
+const listRows = (key, limit) => (records[key] || []).slice(0,limit).map(([id,name,desc,status,value],i)=>{const post=key==='social'?currentSocial()[i]:null;return click('detail:record/'+key+'/'+i,'<span class="row-id">'+escape(post?.date??id)+'</span><span class="row-name"><strong>'+escape(name)+'</strong><small>'+escape(desc)+'</small></span><span class="pill '+(/High|Review|Overdue/i.test(status)?'warm':'')+'">'+escape(state.changes[key+i] || status)+'</span><span class="row-value">'+escape(post?.time??value)+'</span>'+icon('chevron',15),'record-row');}).join('');
+const status = () => offline() ? 'Offline cache' : pending().length ? 'Priority review' : 'Owner dashboard';
 const detent = () => { if(state.haptic) navigator.vibrate?.(9); };
 let toastTimer;
 function notify(message) {
@@ -186,24 +186,29 @@ function appearancePanel() {
     }).join('')+'</div><label class="custom-color">Custom color <input type="color" id="scene-accent" value="'+normalHex(current.color)+'"></label><h3>Motion</h3>'+
     setting('scene-effects','HUD effects','Signal sweeps, glow pulses and animated overlays',current.effects)+'</section>';
 }
-const channels={link:['Core link','ms'],queue:['Queue activity','jobs'],priority:['Priority signal','items']};
-function signalSamples() {
-  const base={link:[22,8,13],queue:[state.queue.length,0,Math.max(1,state.queue.length)],priority:[pending().length,0,Math.max(1,pending().length)]}[state.channel];
-  return Array.from({length:60},(_,i)=>Math.max(0,Math.round(base[0]+Math.sin(i*.39)*base[1]+Math.sin(i*1.62)*base[2])));
+const channels={link:['Browser network','online flag'],queue:['Open owner tasks','tasks'],priority:['Owner alert records','items']};
+const observedSignals={link:[],queue:[],priority:[]};
+function sampleSignals(){
+  if(state.frozen)return;
+  const values={link:navigator.onLine?1:0,queue:getFeed('tasks',ownerData).value,priority:pending().length};
+  for(const [id,value] of Object.entries(values))if(typeof value==='number'&&Number.isFinite(value)){observedSignals[id].push({value,at:new Date().toISOString()});observedSignals[id].splice(0,Math.max(0,observedSignals[id].length-60));}
 }
-function signalGraphic() {
-  const samples=signalSamples(), max=Math.max(1,...samples);
-  const points=samples.map((n,i)=>[8+i*6.64,80-(n/max)*64]);
-  const [cursorX,cursorY]=points[state.sample];
-  return '<svg viewBox="0 0 410 90" preserveAspectRatio="none" aria-hidden="true"><path class="signal-grid" d="M0 15h410M0 30h410M0 45h410M0 60h410M0 75h410M50 0v90M100 0v90M150 0v90M200 0v90M250 0v90M300 0v90M350 0v90M400 0v90"/><path class="signal-line" d="'+points.map((point,i)=>(i?'L':'M')+point.join(' ')).join(' ')+'"/><path class="signal-reticle" d="M'+cursorX+' 0v90"/><circle cx="'+cursorX+'" cy="'+cursorY+'" r="3.5"/></svg>'+
-    '<output aria-live="polite">Sample '+String(state.sample+1).padStart(2,'0')+' / 60 · '+samples[state.sample]+' '+channels[state.channel][1]+'</output>';
+function signalSamples(){return observedSignals[state.channel]||[];}
+function signalGraphic(){
+  const samples=signalSamples();if(!samples.length)return '<p class="muted">No observed samples from this source.</p>';
+  const max=Math.max(1,...samples.map(s=>s.value)),i=Math.min(state.sample,samples.length-1),n=Math.max(1,samples.length-1);
+  const points=samples.map((s,k)=>[8+k*394/n,80-s.value/max*64]),[cx,cy]=points[i];
+  return '<svg viewBox="0 0 410 90" preserveAspectRatio="none" aria-hidden="true"><path class="signal-grid" d="M0 15h410M0 30h410M0 45h410M0 60h410M0 75h410"/><path class="signal-line" d="'+points.map((point,j)=>(j?'L':'M')+point.join(' ')).join(' ')+'"/><path class="signal-reticle" d="M'+cx+' 0v90"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5"/></svg><output>Observed '+escape(samples[i].value)+' '+escape(channels[state.channel][1])+' · '+escape(new Date(samples[i].at).toLocaleTimeString('en-US',{timeZone:'America/New_York'}))+' ET</output>';
 }
-function signalLab(expanded=false) {
-  return '<section class="glass upgrade-panel signal-lab">'+titlebar('Signal Lab','Simulated instrument samples',expanded?'':click('detail:signal-lab','Full view '+arrow,'mini open-widget'))+
-    '<div class="chips chip-controls">'+Object.entries(channels).map(([key,[name]])=>click('channel:'+key,name,'mini','aria-pressed="'+(key===state.channel)+'"')).join('')+
-    '</div><div class="signal-graph '+(state.frozen?'frozen':'')+'"><div class="signal-display">'+signalGraphic()+'</div><label class="sample-label">Scrub signal<input class="signal-scrub" type="range" min="0" max="59" value="'+state.sample+'"></label></div><div class="chips">'+
-    click('signal-freeze',state.frozen?'Resume scan':'Freeze scan','mini','aria-pressed="'+state.frozen+'"')+
-    (expanded?click('detail:telemetry','Core telemetry '+arrow,'mini'):'')+'</div></section>';
+function signalLab(expanded=false){
+  const count=signalSamples().length;
+  return '<section class="glass upgrade-panel signal-lab">'+titlebar('Signal Lab','Observed session readings · no synthetic telemetry',expanded?'':click('detail:signal-lab','Full view '+arrow,'mini open-widget'))+'<div class="chips chip-controls">'+Object.entries(channels).map(([key,[name]])=>click('channel:'+key,name,'mini','aria-pressed="'+(key===state.channel)+'"')).join('')+'</div><div class="signal-graph '+(state.frozen?'frozen':'')+'"><div class="signal-display">'+signalGraphic()+'</div><label class="sample-label">Scrub observations<input class="signal-scrub" type="range" min="0" max="'+Math.max(0,count-1)+'" value="'+Math.min(state.sample,Math.max(0,count-1))+'"></label></div><div class="chips">'+click('signal-freeze',state.frozen?'Resume samples':'Freeze samples','mini','aria-pressed="'+state.frozen+'"')+(expanded?click('detail:telemetry','Core telemetry '+arrow,'mini'):'')+'</div></section>';
+}
+function refreshSignalDisplay(){
+  sampleSignals();if(state.frozen)return;
+  const count=signalSamples().length;
+  for(const node of document.querySelectorAll('.signal-display'))node.innerHTML=signalGraphic();
+  for(const node of document.querySelectorAll('.signal-scrub'))node.max=String(Math.max(0,count-1));
 }
 function currentSocial() {
   return records.social.map(([,name,platform,status,,scheduledAt],index)=>{
@@ -1297,9 +1302,11 @@ if('serviceWorker' in navigator) {
   navigator.serviceWorker.register(workerUrl.href,{scope:scopeUrl.href}).catch(()=>{});
 }
 // end service worker registration
+sampleSignals();
 fromURL();
 flush();
 setInterval(updateAtlasClock,1000);
 setInterval(orbitUpdateReadings,1000);
 setInterval(refreshSectors,1000);
+setInterval(refreshSignalDisplay,10000);
 setInterval(refreshDockWeather,60000);

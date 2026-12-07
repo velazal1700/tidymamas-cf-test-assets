@@ -36,3 +36,12 @@
 .orbit-system-no-fx .orbit-link-card,body.reduce .orbit-link-card{transform:none}
 @media(prefers-reduced-motion:reduce){.orbit-hologram:after,.orbit-coverage-light,.orbit-sector-menu [aria-current=true]{animation:none}.orbit-link-card:hover{transform:none}}
 @media(max-width:480px){.orbit-system{padding:4px}.orbit-system-body{padding:4px}.orbit-system-results{grid-template-columns:1fr 1fr}.orbit-system-controls input,.orbit-system-controls select{font-size:16px}}
+
+/* Independent widget preferences; hidden cards remain recoverable via the Hidden filter. */
+.orbit-system-row[data-size="S"]{grid-column:span 1}.orbit-system-row[data-size="L"]{grid-column:1/-1}.orbit-system-row[data-size="L"] .orbit-system-module strong{font-size:21px}.orbit-system-row[data-size="S"] .orbit-system-module strong{font-size:12px}
+.orbit-widget-tools{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px}.orbit-widget-tools button,.orbit-widget-tools summary{border:1px solid #396a86;border-radius:4px;background:#0d283c;color:#d7f6ff;min-height:30px;padding:4px 7px;cursor:pointer}
+.orbit-widget-tools details{position:relative}.orbit-widget-tools details>div{display:grid;gap:3px;min-width:68px}.orbit-widget-tools details[open] summary{color:#8df2ff}
+.orbit-system-row[data-animate="true"][data-state="connected"]{animation:orbit-widget-breathe 6s ease-in-out infinite}.orbit-system-row[data-animate="false"]{animation:none}
+@keyframes orbit-widget-breathe{50%{box-shadow:inset 0 0 12px #4dc8cf26}}
+.orbit-system-no-fx .orbit-system-row,body.reduce .orbit-system-row{animation:none}
+@media(prefers-reduced-motion:reduce){.orbit-system-row{animation:none!important}}

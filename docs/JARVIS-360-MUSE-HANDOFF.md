@@ -34,3 +34,26 @@ Feed contract per module id: {state:'connected'|'setup_required'|'unavailable'|'
 Static 360 candidate: branch jarvis/orbit-360-six-sectors-20261207 in velazal1700/tidymamas-cf-test-assets. NEXUS now exists in the actual static asset branch, not just React rollback. Source commit before handoff fe6a6d99da9a20788317d3253b48062be572efef. App/companion stay untouched; Muse connects the optional feeds via existing owner-gated command function. Asset main and production pointer remain unchanged.
 
 Desktop background mouse drag and keyboard tab order are synchronized with the rotating section menu; mobile retains the original touch controller. Source-only review: browser runtime, actual device orientation and owner-authenticated RPC not executed here.
+
+## 360 upgrade matrix — additions after the six-sector build
+The command fabric is shared across every sector; the following five mechanisms in each category are implemented once and configured per sector, not 120 unrelated backend services.
+| Category | Five implemented mechanisms |
+|---|---|
+| Functionality | Actual sector-specific source readings; module detail drilldowns; five directed cross-sector links; owner-gated task/mission/Muse/approval forms; per-module source diagnostics |
+| User friendliness | Search; filter connected/missing/pinned/hidden; directory/name/pinned ordering; persistent favorites; compact layout |
+| Features | Session handoff with acknowledgment; durable owner-task handoff; shared inbox; session activity and feed revision; Muse receipt lookup / owner record result |
+| Effects | Per-sector accent; hologram sweep; observed-source coverage light; menu arrival transition; focus/hover glow |
+Additional: individual widget visibility/restore, size S/M/L, motion switch and reorder; full details via native dialog. Original drag/placement remains. Widget preferences are IDs only and never contain private records.
+| Sector | Five contextual readings / drilldowns |
+|---|---|
+| City / Core | Completed cleans, upcoming cleans, active clients, quoted leads, booked revenue today |
+| Operations | Completed cleans, upcoming cleans, high-priority tasks, tool roster, recorded core activity |
+| Human | Crew availability, owner attention, high-priority tasks, agent policy, dependency-handoff support |
+| NEXUS | Recorded core activity, agent tool roster, policy version, handoff support, high-priority tasks |
+| Capital | Booked today, 14-day booked outlook, outstanding completed clean count, recorded bridge balance, upcoming bills |
+| Life | Personal agenda tasks, home/personal tasks, work logs, pet habitat readings, upcoming bills |
+
+## Shared system communication and actual writes
+All six sections use one in-page event bus, current heading, source projection, and explicit directed links. Session handoffs are ephemeral; durable handoffs use existing tasks.create with category orbit:<destination> and authorized personal/TidyMamas scope, then appear in the destination inbox through state.read. Completion uses tasks.update only on an actual returned destination record. Pending approvals can be decided with core.approval.decide only on a returned pending record; requires an explicit selection and confirmation. No automatic mission execution or approval, no private records in preferences, no payment/schema changes. Existing mock dispatch/review/payment status mutations are replaced with HQ routes; Signal Lab now samples real observed browser/owner records and not fabricated telemetry.
+
+Muse must export **orbitInvoke(command)** (the authorized invokeJarvisCommand wrapper) and **refreshOrbitData()** in the existing demo-data.js. The latter refreshes in-memory orbitFeeds and dispatches jarvis:orbit-feeds only after authority verification. Preserve the frame unwrapping/Seroval decoder, session lock and fail-closed behavior. Do not invoke any action until owner authority is established. On lock, dispose shell and private memory. Do not automatically retry writes; unknown outcomes must be reconciled. Test actual command responses, persisted handoff and approval decisions in isolated staging with safe test records. No provider-side agent collaboration, autonomous scheduling or council orchestration is claimed; those require verified companion runtime support.

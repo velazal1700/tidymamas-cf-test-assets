@@ -40,7 +40,7 @@ export async function refreshOrbitFeeds(invoke){
       'agent-tools':fromRows(r,d?.tools,'Reported tools',t=>line(t.name,t.type)),
       agents:fromRows(r,list(d?.agents)?[...new Set(d.agents)]:null,'Reported agent roles · not active agents',a=>line(a)),
       missions:fromRows(r,s.missions,'Recorded missions',m=>line(m.title,m.business,m.status)),
-      approvals:fromRows(r,approvals,'Pending owner approvals',a=>line(a.title,'Owner decision required',a.status)),
+      approvals:fromRows(r,approvals,'Pending owner approvals',a=>({...line(a.title,'Owner decision required',a.status),recordId:a.id})),
       memory:fromRows(r,memory,'Unarchived memory records',m=>line(m.category,m.source,m.verified?'Verified':'Unverified')),
       sentinel:fromRows(r,s.incidents,'Recorded incidents · not a health score',i=>line('Incident '+i.id,str(i.timestamp),i.status)),
       resources:fromRows(r,d?.tools,'Reported registered tools · not capacity',t=>line(t.name,t.type)),
