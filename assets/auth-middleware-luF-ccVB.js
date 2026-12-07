@@ -1,0 +1,1 @@
+import{_t as e}from"./index-CZVb0ll1.js";var t=e({type:`function`});export{t};
