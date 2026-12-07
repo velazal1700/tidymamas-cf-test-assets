@@ -80,7 +80,7 @@ body.reduce .orbit-glow-layer,body[data-effects] .orbit-glow-layer,.orbit-system
 }
 .orbit-track {
   width: 23400px;
-  padding-bottom: 96px;
+  padding-bottom: 92px;
 }
 /* Center the original cockpit within its own slot; its contents remain unchanged. */
 .orbit-cockpit {

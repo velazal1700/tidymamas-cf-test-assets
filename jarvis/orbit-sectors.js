@@ -330,8 +330,8 @@ export function getFeed(id,owner){
   const hasRows=({routes:'bookings',availability:'week',escalations:'open'})[id];
   if(base&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return base;
   const feed=owner?.orbitFeeds&&Object.hasOwn(owner.orbitFeeds,id)?owner.orbitFeeds[id]:null;
-  if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Connector not linked',source:'Muse connection required'};
-  if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:feed.state.replaceAll('_',' '),source:'Owner-gated connector'};
+  if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Awaiting link',source:'Muse connection required'};
+  if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:'Awaiting link',source:'Owner-gated connector'};
   return {state:'connected',value:num(feed.value),unit:feed.unit==='USD'?'USD':feed.unit==='percent'?'percent':'count',label:clean(feed.label)||'Recorded value',source:clean(feed.source)||'Owner-gated connector',rows:Array.isArray(feed.rows)?feed.rows.slice(0,50).filter(r=>r&&typeof r.title==='string').map(r=>row(clean(r.title),clean(r.detail),clean(r.status))):[],observedAt:clean(feed.observedAt)};
 }
 function reading(feed){

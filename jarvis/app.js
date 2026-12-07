@@ -516,7 +516,7 @@ const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
 const orbitZooms={};
-const orbitZoom=()=>orbitZooms[state.ws]??1;
+const orbitZoom=()=>orbitZooms[state.ws]??(window.innerWidth<430?0.78:1);
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -625,7 +625,7 @@ function orbitPosition(view) {
     node.style.transform='scale('+scale+')';
   }
   const track=$('.orbit-track',view);
-  track.style.height='calc('+Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px + 96px + env(safe-area-inset-bottom, 0px))';
+  track.style.height='calc('+Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
