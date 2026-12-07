@@ -1,10 +1,11 @@
 const base = new URL('.', self.location.href);
 const cachePrefix = 'jarvis-demo:' + base.pathname + ':';
-const cacheName = cachePrefix + 'v28-source-coverage';
+const cacheName = cachePrefix + 'v29-orbit-desktops';
 const entry = new URL('index.html', base).href;
 const assets = [
   '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css',
-  'hud/cleveland-command.webp', 'hud/cleveland-business.webp', 'hud/cleveland-aerial-background.webp',
+  '../brand/tidymamas-logo.png', 'hud/cleveland-command.webp', 'hud/cleveland-business.webp', 'hud/cleveland-aerial-background.webp',
+  ...['bridge','operations','human','capital','life','nexus','terrain'].map(name => 'hud/orbit-' + name + '.webp'),
   ...['j', 'b'].flatMap(group => [1, 2, 3, 4, 5].map(index => 'hud/' + group + index + '.webp'))
 ].map(path => new URL(path, base).href);
 
@@ -18,7 +19,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
+  if (event.request.method !== 'GET' || url.origin !== base.origin) return;
   const shellNavigation=event.request.mode==='navigate' && (url.pathname===base.pathname || url.pathname===new URL('index.html',base).pathname);
   if(!shellNavigation && !assets.includes(url.href)) return;
   event.respondWith((async () => {

@@ -567,7 +567,7 @@ function orbitMarkup(scene) {
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
     click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
-    orbitMenu(click,icon)+
+    '<div class="orbit-sector-navigation">'+click('orbit-step:-1','‹','mini orbit-step','aria-label="Previous orbit desktop"')+orbitMenu(click,icon)+click('orbit-step:1','›','mini orbit-step','aria-label="Next orbit desktop"')+'</div>'+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0">'+scene+orbitSystem.panel(sectors[0])+'</div>'+
     sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI(),orbitSystem.panel(s))).join('')+
@@ -1021,6 +1021,12 @@ document.addEventListener('click',async e=>{
       const [target,module]=arg.split('/');
       const tab=$('[data-sector-tab="'+target+'"]');if(tab)tab.click();
       if(Object.hasOwn(definitions,module))detail('orbit-module/'+module);
+      break;
+    }
+    case 'orbit-step': {
+      const active=sectors.findIndex(sector=>sector.id===$('.orbit-sector-menu')?.dataset.active);
+      const next=sectors[(active+Number(arg)+sectors.length)%sectors.length];
+      $('[data-sector-tab="'+next.id+'"]')?.click();
       break;
     }
     case 'orbit-sector': {
