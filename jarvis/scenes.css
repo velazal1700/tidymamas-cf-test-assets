@@ -790,7 +790,7 @@ body[data-scene=b1]::before{
 .business-map-title h1{text-shadow:0 0 3px #d0f7ff65,0 0 11px #339eff52}
 
 /* Fixed speech controls and live Cleveland status. */
-body[data-voice-dock] .new-shell{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+body[data-voice-dock] .new-shell{padding-bottom:env(safe-area-inset-bottom)}
 body[data-voice-dock] .business-aerial-credit{margin:0 clamp(10px,2vw,24px);color:#cce1ee}
 .jarvis-dock{position:fixed;inset:auto max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));z-index:9;max-width:620px;margin:auto;display:grid;gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border:1px solid #74ceff84;border-radius:13px 13px 0 0;background:#04172cf3;box-shadow:0 -5px 24px #078cdd36;backdrop-filter:blur(13px)}
 .dock-main{display:flex;align-items:center;justify-content:space-between;gap:6px}

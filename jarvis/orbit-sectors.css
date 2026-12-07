@@ -304,7 +304,7 @@ body.reduce .orbit-glow-layer,body[data-effects] .orbit-glow-layer,.orbit-system
 [data-orbit-sector=operations] .md-orb-node:nth-child(4) {left:auto;right:2%}
 .md-tab {font-size:8px;overflow-wrap:normal}
 
-body[data-voice-dock] .new-shell {padding-bottom:calc(201px + env(safe-area-inset-bottom))}
+body[data-voice-dock] .new-shell {padding-bottom:env(safe-area-inset-bottom)}
 .orbit-dial {display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:9px;--turn:0deg;border-bottom:1px solid #28516b;padding-bottom:5px}
 .orbit-dial-wheel {width:100px;height:100px;position:relative;display:grid;place-items:center}
 .orbit-dial-wheel::before {content:"";position:absolute;top:2px;left:47px;border:3px solid transparent;border-top-color:#a5f3ff;z-index:1;pointer-events:none}

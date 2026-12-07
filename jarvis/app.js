@@ -412,24 +412,27 @@ function voiceDock() {
     '<div class="dock-controls"><div class="dock-switches">'+dockSwitch('motion','Motion',state.motion)+dockSwitch('haptic','Haptics',state.haptic)+'</div>'+click('detail:command',icon('command',18),'mini','aria-label="Type a command"')+'</div></div></footer>';
 }
 function syncVoiceDock() {
+  // The bottom dock was removed by the owner redesign (Dec 7); the City /
+  // Core voice button carries the same state, so sync whatever is mounted.
   const dock=$('.jarvis-dock');
-  if(!dock) return;
-  const button=$('.jarvis-talk-btn',dock);
-  button.classList.toggle('listening',dockVoice.active);
-  button.setAttribute('aria-pressed',String(dockVoice.active));
-  $('.talk-label',dock).textContent=dockVoice.active?'Listening':'Talk to Jarvis';
+  if(dock) {
+    const button=$('.jarvis-talk-btn',dock);
+    button.classList.toggle('listening',dockVoice.active);
+    button.setAttribute('aria-pressed',String(dockVoice.active));
+    $('.talk-label',dock).textContent=dockVoice.active?'Listening':'Talk to Jarvis';
+    const ticker=$('.transcript-hud',dock);
+    ticker.classList.toggle('visible',Boolean(dockVoice.text));
+    ticker.classList.toggle('error',dockVoice.error);
+    $('.transcript-tag',ticker).textContent=dockVoice.tag;
+    const transcript=$('.transcript-text',ticker);
+    transcript.textContent=dockVoice.text;
+    transcript.title=dockVoice.text;
+  }
   const coreButton=$('.core-voice-button');
   if(coreButton){
     coreButton.setAttribute('aria-pressed',String(dockVoice.active));
     $('[data-core-voice-label]',coreButton).textContent=dockVoice.active?'Listening':'Talk to Jarvis';
   }
-  const ticker=$('.transcript-hud',dock);
-  ticker.classList.toggle('visible',Boolean(dockVoice.text));
-  ticker.classList.toggle('error',dockVoice.error);
-  $('.transcript-tag',ticker).textContent=dockVoice.tag;
-  const transcript=$('.transcript-text',ticker);
-  transcript.textContent=dockVoice.text;
-  transcript.title=dockVoice.text;
 }
 function voiceMessage(tag,text,error=false) {
   clearTimeout(dockVoice.timer);
@@ -584,15 +587,10 @@ function orbitCard(item) {
 }
 function orbitMarkup(scene) {
   const stacked=stackedOrbit();
-  const prompt=orbitPlace?'Tap to place '+orbitWidgets[orbitPlace][0]:orbitEdit?'Drag widgets to position them':stacked?'Swipe to switch desktops':'Swipe left or right to look around';
+  // Owner redesign (Dec 7): the orbit toolbar row and the sector tab strip
+  // are removed from the room. Their controls live in Settings
+  // (preferences()); sector navigation is swipe/drag on the view itself.
   return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" data-layout="'+(stacked?'stacked':'orbit')+'" aria-label="360 degree workspace">'+
-    '<div class="orbit-toolbar"><span class="orbit-bearing">000°</span><span class="orbit-prompt" role="status">'+prompt+'</span>'+
-    click('orbit-layout',stacked?'Orbit view':'Stacked view','mini','aria-label="'+(stacked?'Switch to orbit view':'Switch to stacked view')+'"')+
-    '<span class="orbit-zoom-tools">'+click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
-    '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
-    click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+'</span>'+
-    click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('detail:instrument-layout','Customize','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
-    '<div class="orbit-sector-navigation">'+click('orbit-step:-1','‹','mini orbit-step','aria-label="Previous orbit desktop"')+orbitMenu(click,icon)+click('orbit-step:1','›','mini orbit-step','aria-label="Next orbit desktop"')+'</div>'+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0"><div class="md-bridge-frame orbit-core-frame">'+
     desktopHeader(sectors[0],state.ws==='tidymamas'?'TidyMamas Cleveland':'Cleveland command · 000°',sectorUI())+
@@ -682,18 +680,24 @@ function orbitPosition(view) {
     node.style.top=item.y*scale+'px';
     node.style.transform='scale('+scale+')';
   }
-  track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...(stacked?[]:items.map(item=>item.y+135)))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
+  track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...(stacked?[]:items.map(item=>item.y+135)))*scale)+'px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   // Two identical panoramas per turn keep the carry-over exact when the scroll view recenters.
   track.style.setProperty('--station-tile-width',(orbitSize*scale/2)+'px');
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
+  // The bearing/zoom readouts moved to Settings with the toolbar; they only
+  // exist in the DOM while that surface is open, so update them if present.
   const readout=$('.orbit-bearing');
-  const formatted=String(bearing).padStart(3,'0')+'°';
-  if(readout.textContent!==formatted) readout.textContent=formatted;
+  if(readout) {
+    const formatted=String(bearing).padStart(3,'0')+'°';
+    if(readout.textContent!==formatted) readout.textContent=formatted;
+  }
   const zoomReadout=$('.orbit-zoom-value');
-  zoomReadout.textContent=Math.round(scale*100)+'%';
-  $('[data-action="orbit-zoom:out"]').disabled=scale<=orbitMinZoom(view);
-  $('[data-action="orbit-zoom:in"]').disabled=scale>=1.4;
+  if(zoomReadout) zoomReadout.textContent=Math.round(scale*100)+'%';
+  const zoomOut=$('[data-action="orbit-zoom:out"]');
+  if(zoomOut) zoomOut.disabled=scale<=orbitMinZoom(view);
+  const zoomIn=$('[data-action="orbit-zoom:in"]');
+  if(zoomIn) zoomIn.disabled=scale>=1.4;
 }
 function orbitInit() {
   const view=$('.orbit-view');
@@ -909,10 +913,28 @@ document.addEventListener('pointerup',event=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>1.5*Math.abs(dy))stepOrbit(dx>0?-1:1);
 });
 document.addEventListener('pointercancel',event=>{if(stackedSwipe?.id===event.pointerId)stackedSwipe=null;});
+// Sector navigation without the removed tab strip: scroll the orbit view
+// to the sector exactly as the tab buttons did (they dispatched this same
+// orbit-sector scroll). Used by the action case, stepOrbit (swipe/arrows),
+// voice/text intents and cross-sector links.
+function orbitGoTo(sector){
+  if(!sector)return;
+  if(!orbitEnabled())setRoute('home');
+  const view=$('.orbit-view');
+  if(!view)return;
+  if(layer.open)layer.close();
+  const scale=orbitZoom(),mid=(view.scrollLeft+view.clientWidth/2)/scale;
+  const target=sector.x+Math.round((mid-sector.x)/orbitSize)*orbitSize;
+  orbitViews[state.ws]=sector.x;
+  view.scrollLeft=target*scale-view.clientWidth/2;
+  orbitPosition(view);
+  if(stackedOrbit()&&view.getBoundingClientRect().top<0)view.scrollIntoView({block:'start'});
+}
 function stepOrbit(direction){
-  const active=sectors.findIndex(sector=>sector.id===$('.orbit-sector-menu')?.dataset.active);
-  const next=sectors[(active+direction+sectors.length)%sectors.length];
-  $('[data-sector-tab="'+next.id+'"]')?.click();
+  const view=$('.orbit-view');
+  const active=view?sectorAt((view.scrollLeft+view.clientWidth/2)/orbitZoom(),orbitSize):sectors[0];
+  const index=sectors.indexOf(active);
+  orbitGoTo(sectors[(index+direction+sectors.length)%sectors.length]);
 }
 
 function render() {
@@ -956,17 +978,12 @@ function render() {
     section:(key,markup,cls)=>click('biz:'+key,markup,cls,state.panel===key?'aria-current="page"':''),
     body:!biz&&state.ws!=='home'?workspacePage():''
   });
-  app.innerHTML='<div class="new-shell"><header class="scene-header"><div class="scene-brand">'+click('ws:home',icon('command',22)+'<span><strong>JARVIS</strong><small>5026</small></span>','scene-logo','aria-label="JARVIS home"')+'<span class="scene-name">'+mode[0]+'</span>'+(atlasHome?'<time class="atlas-clock" aria-label="Current Cleveland time"></time>':'')+'</div><nav aria-label="App controls">'+
-    click('detail:workspaces',icon('menu',17)+' <span>Workspaces</span>','scene-control','aria-label="Workspaces"')+
-    click('detail:attention',icon('eye',17)+' <span>'+live.openCount+'</span>','scene-control','aria-label="Needs Attention"')+
-    click('detail:search',icon('search',17)+' <span>Search</span>','scene-control','aria-label="Search Jarvis"')+
-    click('detail:command',icon('mic',17),'scene-control','aria-label="Open voice and command console"')+
-    click('detail:queue','<i class="signal"></i> <span>'+(offline()?'Offline':'Online')+'</span>','scene-control connection-control','aria-label="Offline cache and queue"')+
-    (hasAppearance()?click('detail:appearance',icon('settings',17)+' <span>Appearance</span>','scene-control appearance-trigger','aria-label="Appearance"'):'')+
-    click('detail:design',icon('layers',17)+' <span>Designs</span>','scene-control design-trigger')+
-    '</nav></header>'+(orbitEnabled()?orbitMarkup(scene):scene)+
+  // Owner redesign (Dec 7): the top header bar and the bottom Jarvis dock
+  // are removed from the shell. Their controls live in Settings
+  // (preferences()); the sector panels keep their own rows and buttons.
+  app.innerHTML='<div class="new-shell">'+(orbitEnabled()?orbitMarkup(scene):scene)+
     (biz&&id===1?'<div class="business-aerial-credit"><a href="https://commons.wikimedia.org/wiki/File:Downtown_Cleveland_Aerial_II_(17066692698).jpg">Aerial photo: formulanone</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a> · Blue tint and crop</div>':'')+
-    (voiceDockVisible()?voiceDock():'')+'</div>';
+    '</div>';
   syncVoiceDock();
   orbitSystem.bind(app);
   bindInstruments(app,state.ws,sceneId()+'-'+state.panel);
@@ -980,7 +997,26 @@ function routeForecast(expanded=false) {
   return '<section class="glass forecast">'+titlebar('Route forecast','Today’s Cleveland route',expanded?'':click('detail:routes','Full view '+arrow,'mini open-widget'))+'<div class="forecast-value"><strong>'+stopsText()+'</strong><span>'+(live.todayWindow||'No cleans today')+'</span></div>'+chart(expanded,true)+'</section>';
 }
 function preferences() {
-  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+click('detail:instrument-layout','Instrument customization','mini')+click('detail:activation-center','First-time setup / activation center','mini')+'</section>';
+  // Settings surface. The Motion/Haptics switches already lived here as
+  // setting() rows on the same toggle: handlers/state as the removed dock
+  // switches. Owner redesign (Dec 7): the removed header/toolbar options —
+  // Search, voice, Widgets and the view controls — are relocated into the
+  // Room controls group below, reusing the exact same data-actions, so the
+  // global dispatcher drives them unchanged from Settings.
+  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+click('detail:instrument-layout','Instrument customization','mini')+click('detail:activation-center','First-time setup / activation center','mini')+
+  '<h3>Room controls</h3><div class="chips">'+
+  click('detail:search',icon('search',15)+' Search Jarvis','mini')+
+  click('dock-voice',icon('mic',15)+' Talk to Jarvis','mini')+
+  click('detail:orbit-library',icon('layers',15)+' Widgets','mini')+
+  click('orbit-edit',orbitEdit?'Done editing widgets':'Edit widgets','mini')+
+  '</div><div class="chips">'+
+  click('orbit-layout',stackedOrbit()?'Orbit view':'Stacked view','mini','aria-label="'+(stackedOrbit()?'Switch to orbit view':'Switch to stacked view')+'"')+
+  click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
+  '<output class="orbit-zoom-value">'+Math.round(orbitZoom()*100)+'%</output>'+
+  click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
+  click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
+  click('orbit-center','Center','mini')+
+  '</div></section>';
 }
 function setting(key,name,desc,on) {
   return click('toggle:'+key,'<span><strong>'+name+'</strong><small>'+desc+'</small></span><i class="switch '+(on?'on':'')+'"></i>','setting','role="switch" aria-checked="'+on+'"');
@@ -991,7 +1027,7 @@ function commandForm() {
 function routeIntent(value) {
   const t = value.toLowerCase().trim();
   const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+(s.shortName||s.name).toLowerCase()||t==='open '+s.id||t===s.id));
-  if(sector){if(!orbitEnabled())setRoute('home');const tab=$('[data-sector-tab="'+sector.id+'"]');if(tab)tab.click();return;}
+  if(sector){orbitGoTo(sector);return;}
   const keys = [['social',/social|post|publish/],['week',/krista|week schedule/],['leads',/lead|prospect/],['open',/open items|tasks/],['bookings',/book|cleaning schedule/],['clients',/client|customer/],['money',/money|invoice|payment/]];
   const match = keys.find(([,re])=>re.test(t));
   if(/needs your eyes|triage|alert/.test(t)) { detail('triage'); return; }
@@ -1171,7 +1207,7 @@ document.addEventListener('click',async e=>{
     case 'orbit-ack': orbitSystem.ack(arg); break;
     case 'orbit-related': {
       const [target,module]=arg.split('/');
-      const tab=$('[data-sector-tab="'+target+'"]');if(tab)tab.click();
+      orbitGoTo(sectors.find(s=>s.id===target));
       if(Object.hasOwn(definitions,module))detail('orbit-module/'+module);
       break;
     }
@@ -1181,21 +1217,7 @@ document.addEventListener('click',async e=>{
       save('orbit-layout-v2',orbitLayout);
       refreshHUD(button);
       break;
-    case 'orbit-sector': {
-      const sector=sectors.find(s=>s.id===arg);
-      if(sector&&!orbitEnabled())setRoute('home');
-      const view=$('.orbit-view');
-      if(sector&&view){
-        if(layer.open)layer.close();
-        const scale=orbitZoom(),mid=(view.scrollLeft+view.clientWidth/2)/scale;
-        const target=sector.x+Math.round((mid-sector.x)/orbitSize)*orbitSize;
-        orbitViews[state.ws]=sector.x;
-        view.scrollLeft=target*scale-view.clientWidth/2;
-        orbitPosition(view);
-        if(stackedOrbit()&&view.getBoundingClientRect().top<0)view.scrollIntoView({block:'start'});
-      }
-      break;
-    }
+    case 'orbit-sector': orbitGoTo(sectors.find(s=>s.id===arg)); break;
     case 'orbit-fit': {
       const view=$('.orbit-view');
       if(view){
