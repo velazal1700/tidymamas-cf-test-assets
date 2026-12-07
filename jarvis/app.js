@@ -1,7 +1,7 @@
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
 import * as ownerData from './demo-data.js';
-import {sectors,sectorAt,orbitMenu,renderSector,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
+import {sectors,sectorAt,orbitMenu,renderSector,orbitDial,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
 import {createOrbitSystem} from './orbit-system.js';
 const {alerts,records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
@@ -394,7 +394,7 @@ function dockSwitch(key,label,on) {
 const dockVoice={active:false,error:false,tag:'VOICE //',text:'',timer:0};
 function voiceDock() {
   const bars='<span class="dock-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-  return '<footer class="jarvis-dock" aria-label="Jarvis voice dock">'+
+  return '<footer class="jarvis-dock" aria-label="Jarvis dock">'+orbitDial(click,icon,escape)+
     '<div class="transcript-hud" role="status"><span class="transcript-tag"></span><span class="transcript-text"></span></div>'+
     '<div class="dock-main"><div class="dock-telemetry"><time class="dock-local-time"></time><a class="dock-weather" href="https://open-meteo.com/" title="Cleveland weather by Open-Meteo"></a></div>'+
     click('dock-voice',bars+icon('mic',17)+'<span class="talk-label">Talk to Jarvis</span>'+bars,'jarvis-talk-btn','aria-pressed="false"')+
@@ -567,7 +567,7 @@ function orbitMarkup(scene) {
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
     click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
-    orbitMenu(click,icon)+
+    '<div class="orbit-sector-navigation">'+click('orbit-step:-1','‹','mini orbit-step','aria-label="Previous orbit desktop"')+orbitMenu(click,icon)+click('orbit-step:1','›','mini orbit-step','aria-label="Next orbit desktop"')+'</div>'+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0">'+scene+orbitSystem.panel(sectors[0])+'</div>'+
     sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI(),orbitSystem.panel(s))).join('')+
@@ -597,6 +597,23 @@ function orbitPosition(view) {
   }
   const active=sectorAt(midpoint,orbitSize);
   orbitSystem.navigate(active.id);
+  const dial=$('.orbit-dial');
+  if(dial){
+    dial.style.setProperty('--turn',(-midpoint/orbitSize*360)+'deg');
+    if(dial.dataset.active!==active.id){
+      dial.dataset.active=active.id;
+      for(const button of dial.querySelectorAll('[data-dial-sector]')){
+        if(button.dataset.dialSector===active.id)button.setAttribute('aria-current','true');
+        else button.removeAttribute('aria-current');
+      }
+      for(const group of dial.querySelectorAll('[data-dial-shortcuts]')){
+        const focusWouldHide=group.contains(document.activeElement);
+        group.hidden=group.dataset.dialShortcuts!==active.id;
+        if(group.hidden&&focusWouldHide)dial.querySelector('[aria-current=true]').focus({preventScroll:true});
+      }
+      dial.querySelector('.orbit-dial-name').textContent=active.shortName||active.name;
+    }
+  }
   const menu=$('.orbit-sector-menu');
   if(menu){
     if(menu.dataset.active!==active.id){
@@ -1021,6 +1038,12 @@ document.addEventListener('click',async e=>{
       const [target,module]=arg.split('/');
       const tab=$('[data-sector-tab="'+target+'"]');if(tab)tab.click();
       if(Object.hasOwn(definitions,module))detail('orbit-module/'+module);
+      break;
+    }
+    case 'orbit-step': {
+      const active=sectors.findIndex(sector=>sector.id===$('.orbit-sector-menu')?.dataset.active);
+      const next=sectors[(active+Number(arg)+sectors.length)%sectors.length];
+      $('[data-sector-tab="'+next.id+'"]')?.click();
       break;
     }
     case 'orbit-sector': {
