@@ -1,0 +1,76 @@
+/* City / Core keeps the same surfaces and controls as the orbit desktops. */
+.core-desktop {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1.03fr) minmax(0,.91fr);
+  gap:8px;
+  align-items:start;
+}
+.core-column {display:grid;gap:8px;min-width:0;align-content:start}
+.core-desktop :is(.core-panel,.triage) {
+  min-width:0;
+  padding:8px;
+  border:1px solid transparent;
+  border-radius:var(--orbit-radius);
+  background:var(--orbit-surface) padding-box,var(--orbit-edge) border-box;
+  box-shadow:inset 0 0 15px #44a8ff24,0 0 9px #369bdf1c;
+}
+.core-panel h3 {
+  margin:0 0 7px;
+  padding-bottom:6px;
+  border-bottom:1px solid #2d648276;
+  color:var(--orbit-text);
+  font:750 11px/1.2 system-ui;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+}
+.core-row {
+  width:100%;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px;
+  min-height:36px;
+  margin-top:4px;
+  padding:4px 6px;
+  border:1px solid #2d648284;
+  border-radius:4px;
+  background:#081c30;
+  text-align:left;
+  color:var(--orbit-text);
+}
+.core-row-icon {color:var(--orbit-focus);display:grid;place-items:center}
+.core-row-copy {display:grid;gap:2px;overflow-wrap:anywhere}
+.core-row-copy strong {font:650 11px/1.2 system-ui}
+.core-row-copy small,.core-empty {color:var(--orbit-muted);font:10px/1.25 system-ui}
+.core-row b {font:700 10px/1.2 var(--mono);color:var(--orbit-focus);text-align:right}
+.core-city h3 {font-size:15px}
+.core-map .atlas-viewport {
+  height:clamp(245px,25vw,390px);
+  background:radial-gradient(ellipse at 50% 62%,#0d60a180,#041529 65%,#020915);
+  box-shadow:inset 0 0 24px #55acfb28;
+}
+.core-map .atlas-projection {filter:drop-shadow(0 0 7px #208aff80)}
+.core-map .atlas-landmarks {display:flex;flex-wrap:wrap}
+.core-map .atlas-readout {min-width:0}
+.core-voice-button {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  place-items:center;
+  width:100%;
+  gap:10px;
+  padding:8px;
+  border:1px solid var(--orbit-line);
+  border-radius:var(--orbit-radius);
+  color:var(--orbit-focus);
+  background:radial-gradient(ellipse at center,#0b4a70,#07182a 72%);
+  font:700 12px system-ui;
+}
+.core-voice-button .wave {min-width:0;max-width:100%;overflow:hidden}
+.core-voice-button[aria-pressed="false"] .wave i {animation-play-state:paused}
+.core-voice-button[aria-pressed="true"] {box-shadow:inset 0 0 20px #54cef660}
+.orbit-room[data-layout="stacked"] .core-desktop {grid-template-columns:minmax(0,1fr)}
+.orbit-room[data-layout="stacked"] .core-main {grid-row:1}
+.orbit-room[data-layout="stacked"] .core-map .atlas-viewport {height:235px}
+.orbit-room[data-layout="stacked"] .core-row {min-height:42px}
+.orbit-room[data-layout="stacked"] .core-row-copy strong {font-size:13px}
+.orbit-room[data-layout="stacked"] .core-row-copy small {font-size:11px}

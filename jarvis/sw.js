@@ -1,9 +1,9 @@
 const base = new URL('.', self.location.href);
 const cachePrefix = 'jarvis-demo:' + base.pathname + ':';
-const cacheName = cachePrefix + 'v32-shared-orbit';
+const cacheName = cachePrefix + 'v33-cleveland-core';
 const entry = new URL('index.html', base).href;
 const assets = [
-  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css', 'orbit-theme.css',
+  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css', 'orbit-theme.css', 'core-desktop.css', 'core-desktop.js',
   '../brand/tidymamas-logo.png', 'hud/cleveland-command.webp', 'hud/cleveland-business.webp', 'hud/cleveland-aerial-background.webp',
   ...['operations','human','capital','life','nexus','terrain'].map(name => 'hud/orbit-' + name + '.webp'),
   ...['j', 'b'].flatMap(group => [1, 2, 3, 4, 5].map(index => 'hud/' + group + index + '.webp'))

@@ -1,3 +1,4 @@
+import {renderCoreDesktop} from './core-desktop.js';
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
 import * as ownerData from './demo-data.js';
@@ -289,10 +290,6 @@ function atlasMarkup() {
     '<div class="atlas-landmarks" aria-label="Cleveland landmarks">'+buttons.map(([id,label])=>click('landmark:'+id,label,'mini','aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
     '<div class="atlas-readout" aria-live="polite"><div><strong>'+name+'</strong><small>'+caption+'</small></div>'+click('detail:'+action,target+' '+arrow,'mini')+'</div></div>';
 }
-function atlasTriage() {
-  return '<section class="glass upgrade-panel atlas-triage">'+titlebar('Dispatch review','Needs Your Eyes',click('detail:triage','Open queue '+arrow,'mini'))+
-    '<div class="atlas-dispatch"><strong>Review owner records</strong><small>Dispatch actions require the authenticated owner HQ.</small><a class="mini" href="/admin">Open owner HQ</a></div></section>';
-}
 const clockFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function updateAtlasClock() {
   const clock=$('.atlas-clock'), now=new Date();
@@ -410,6 +407,11 @@ function syncVoiceDock() {
   button.classList.toggle('listening',dockVoice.active);
   button.setAttribute('aria-pressed',String(dockVoice.active));
   $('.talk-label',dock).textContent=dockVoice.active?'Listening':'Talk to Jarvis';
+  const coreButton=$('.core-voice-button');
+  if(coreButton){
+    coreButton.setAttribute('aria-pressed',String(dockVoice.active));
+    $('[data-core-voice-label]',coreButton).textContent=dockVoice.active?'Listening':'Talk to Jarvis';
+  }
   const ticker=$('.transcript-hud',dock);
   ticker.classList.toggle('visible',Boolean(dockVoice.text));
   ticker.classList.toggle('error',dockVoice.error);
@@ -916,14 +918,16 @@ function render() {
     const [value,name,hint,symbol]=bizMeta()[key];
     return tile('business/'+key,name,value,hint,symbol);
   };
-  const scene=renderScene({
+  const scene=atlasHome?renderCoreDesktop(ownerData,sectorUI(),{
+    atlas:atlasMarkup(),attention:alertWidget(),online:!offline(),wave
+  }):renderScene({
     id,biz,workspace:state.ws==='home'?'home':route[1],panel:state.panel,label,
     workspaceLinks:nav(),sectionLinks:sectionNav(),records:recordWidget,
     routes:routeForecast(),forecast:forecast(),triage:alertWidget(),
     signalLab:id===3&&!biz?signalLab():'', publishingQueue:id===4&&biz?publishingQueue():'',
     clients:records.clients,leads:records.leads,gauges:live.gauges,chronosTimes:live.todayTimeline,wave,widget:renderWidget,
-    atlas:atlasHome||(biz&&id!==1)?atlasMarkup():'',
-    businessMap:biz&&id===1?businessMapMarkup():'',dispatch:atlasHome?atlasTriage():'',
+    atlas:biz&&id!==1?atlasMarkup():'',
+    businessMap:biz&&id===1?businessMapMarkup():'',
     queueCount:state.queue.length,online:!offline(),
     detail:(key,markup,cls)=>click('detail:'+key,markup,cls),
     route:(key,markup,cls)=>click('ws:'+key,markup,cls),
