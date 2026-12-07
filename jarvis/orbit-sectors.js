@@ -311,6 +311,8 @@ const known=(live,records)=>({
   forecast14:real(live.next14Booked,'Booked next 14 days','USD'),
   'open-invoices':real(live.owedCount,'Outstanding completed clean count'),
   routes:real(live.todayCount,'Scheduled cleans today','count',(records.bookings||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
+  logistics:real(null,'Recorded schedule rows · not optimized routes','count',(records.week||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
+  performance:real(live.todayCompleted,'Completed TidyMamas cleans today'),
   availability:real(null,'Recorded schedule rows','count',(records.week||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
   escalations:real(live.openCount,'Owner attention items','count',(records.open||[]).map(r=>row(r[1],r[2],r[3]))),
   revenue:real(live.monthCollected,'Collected this month','USD'),
@@ -325,13 +327,14 @@ const known=(live,records)=>({
 const states=new Set(['connected','setup_required','unavailable','reauthenticate','rejected']);
 export function getFeed(id,owner){
   if(id==='finance')return getFeed('personal-finance',owner);
+  if(id==='calculator')return {state:'connected',value:null,rows:[],label:'Local calculator · no connector required',source:'On-device arithmetic tool',unit:'count'};
   const baseFeeds=known(owner?.live||{},owner?.records||{});
   const base=Object.hasOwn(baseFeeds,id)?baseFeeds[id]:null;
-  const hasRows=({routes:'bookings',availability:'week',escalations:'open'})[id];
+  const hasRows=({routes:'bookings',availability:'week',logistics:'week',escalations:'open'})[id];
   if(base&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return base;
   const feed=owner?.orbitFeeds&&Object.hasOwn(owner.orbitFeeds,id)?owner.orbitFeeds[id]:null;
   if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Awaiting link',source:'Muse connection required'};
-  if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:'Awaiting link',source:'Owner-gated connector'};
+  if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:'Awaiting link',source:clean(feed.source)||'Owner-gated connector'};
   return {state:'connected',value:num(feed.value),unit:feed.unit==='USD'?'USD':feed.unit==='percent'?'percent':'count',label:clean(feed.label)||'Recorded value',source:clean(feed.source)||'Owner-gated connector',rows:Array.isArray(feed.rows)?feed.rows.slice(0,50).filter(r=>r&&typeof r.title==='string').map(r=>row(clean(r.title),clean(r.detail),clean(r.status))):[],observedAt:clean(feed.observedAt)};
 }
 function reading(feed){

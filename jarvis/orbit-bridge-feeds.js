@@ -23,19 +23,21 @@ const project=(target,response,ids,fn)=>{
 };
 const fromRows=(r,items,label,map)=>Array.isArray(items)?result(r,items.map(map),label,items.length):unavailable();
 const entryLine=e=>line(e.title,e.kind,e.status);
-export const bridgeFeedIds=['neural','agents','missions','approvals','memory','sentinel','connectors','tasks','automations','social','family','vehicles','pets','work','factory','expansion','notes','muse','playbook','radar','production','resources','policy','collaboration','home-tasks','agenda','orbit-handoffs','personal-finance','bills','high-tasks','work-log','pet-readings','core-activity','agent-tools'];
-export async function refreshOrbitFeeds(invoke){
-  const out=Object.create(null);
+export const bridgeFeedIds=['neural','agents','missions','approvals','memory','sentinel','connectors','tasks','automations','social','family','vehicles','pets','work','factory','expansion','notes','muse','playbook','radar','production','resources','policy','collaboration','home-tasks','agenda','orbit-handoffs','personal-finance','bills','high-tasks','work-log','pet-readings','core-activity','agent-tools','command','operations-settings'];
+export async function refreshOrbitFeeds(invoke,{dashboard}={}){
+  const out=projectOrbitDashboard(dashboard);
   const fetchCommand=async command=>{try{return unwrapOrbitResult(await invoke(command));}catch{return unavailable();}};
   if(typeof invoke!=='function'){for(const id of bridgeFeedIds)out[id]=unavailable('setup_required');return out;}
   const [core,state,social,entries,muse,ai,workflow]=await Promise.all([
     {operation:'core.state'},{operation:'state.read'},{operation:'social.read'},{operation:'entries.list'},{operation:'muse.status'},{operation:'ai.status'},{operation:'core.workflow.list'}
   ].map(fetchCommand));
-  project(out,core,['agents','missions','approvals','memory','sentinel','resources','policy','collaboration','core-activity','agent-tools'],(d,r)=>{
+  project(out,core,['agents','missions','approvals','memory','sentinel','resources','policy','collaboration','core-activity','agent-tools','command','operations-settings'],(d,r)=>{
     const s=d?.state??{};
     const approvals=list(s.approvals)?.filter(a=>active(a.status));
     const memory=list(s.memory)?.filter(m=>!m.archivedAt);
     return {
+      command:typeof s.paused==='boolean'&&Array.isArray(s.missions)&&typeof s.mode==='number'?result(r,[line('Core operating mode',String(s.mode),s.paused?'Paused':'Not paused')],'Recorded core missions',s.missions.length):unavailable(),
+      'operations-settings':typeof d?.config?.configVersion==='number'&&typeof d?.config?.automation?.enabled==='boolean'?result(r,[line('Automation policy',d.config.automation.timezone,d.config.automation.enabled?'Enabled':'Disabled')],'Reported configuration version',d.config.configVersion):unavailable(),
       'core-activity':fromRows(r,s.activity,'Recorded core activity',a=>line(a.type,a.timestamp)),
       'agent-tools':fromRows(r,d?.tools,'Reported tools',t=>line(t.name,t.type)),
       agents:fromRows(r,list(d?.agents)?[...new Set(d.agents)]:null,'Reported agent roles · not active agents',a=>line(a)),
@@ -66,8 +68,31 @@ export async function refreshOrbitFeeds(invoke){
     return Object.fromEntries(Object.entries(kinds).map(([id,kind])=>[id,fromRows(r,e?.filter(x=>x.kind===kind),'Recorded '+kind+' entries',entryLine)]));
   });
   // Use the provider's explicit status, never infer it from the bridge response.
-  project(out,muse,['muse'],(d,r)=>({muse:typeof d?.connected==='boolean'&&typeof d?.enabled==='boolean'&&Array.isArray(d.capabilities)?result(r,d.capabilities.map(c=>line(c)),d.connected?'Muse reports connected':d.enabled?'Muse enabled · disconnected':'Muse disabled'):unavailable()}));
-  project(out,ai,['neural'],(d,r)=>({neural:typeof d?.connectionStatus==='string'?result(r,[line(d.provider?.name,'AI provider',d.connectionStatus)],'Reported AI connection · '+d.connectionStatus):unavailable()}));
+  project(out,muse,['muse'],(d,r)=>({muse:d?.connected===true&&d?.enabled===true&&Array.isArray(d.capabilities)?result(r,d.capabilities.map(c=>line(c)),'Muse reports connected'):unavailable(d?.enabled===false?'setup_required':'unavailable')}));
+  project(out,ai,['neural'],(d,r)=>({neural:d?.configured===true&&typeof d?.connectionStatus==='string'&&d.connectionStatus.toLowerCase()==='connected'?result(r,[line(d.provider?.name,'AI provider',d.connectionStatus)],'Reported AI connection · '+d.connectionStatus):unavailable(d?.configured===false?'setup_required':'unavailable')}));
   project(out,workflow,['playbook'],(d,r)=>({playbook:fromRows(r,d?.workflows,'Saved workflow definitions · not running jobs',w=>line(w.name,'Revision '+w.revision))}));
+  return out;
+}
+
+// Only call with the successful owner-gated getDashboard response.
+// No credential handling, network calls, payroll calculations, or private cache.
+export function projectOrbitDashboard(dashboard){
+  const out=Object.create(null);
+  const source='Owner dashboard · TidyMamas';
+  const pack=(rows,label,value)=>({state:'connected',source,rows,label,value,unit:'count'});
+  const members=list(dashboard?.members),teams=list(dashboard?.teams);
+  if(members&&members.every(m=>m&&typeof m.name==='string'&&typeof m.id==='string')){
+    const activeMembers=members.filter(m=>flag(m.active));
+    out.workforce=pack(activeMembers.map(m=>line(m.name,m.employee_role,m.status)),'Active team-member records',activeMembers.length);
+  }
+  if(members&&teams&&Array.isArray(dashboard?.bookings)&&typeof dashboard.today==='string'){
+    const memberById=new Map(members.filter(m=>m&&typeof m.id==='string').map(m=>[m.id,m.name]));
+    const teamById=new Map(teams.filter(t=>t&&typeof t.id==='string').map(t=>[t.id,t.name]));
+    const assigned=dashboard.bookings.filter(b=>b&&typeof b.name==='string'&&b.clean_date===dashboard.today&&!b.cancelled_at&&!b.name.trim().startsWith('BLOCK:')&&(b.member_id||b.team_id));
+    out.assignments=pack(assigned.map(b=>line(b.service||'Cleaning',[
+      memberById.get(b.member_id),teamById.get(b.team_id)
+    ].filter(v=>typeof v==='string'&&v).join(' / ')||'Assigned record · roster name unavailable',b.clean_time||'')),
+    'Stored booking assignments today · excludes recurrence projections',assigned.length);
+  }
   return out;
 }
