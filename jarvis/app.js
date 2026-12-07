@@ -271,10 +271,17 @@ function atlasTower([x,y,w,depth,h]) {
     '<path d="M'+x+' '+top+'h'+w+'v'+h+'h-'+w+'z" class="atlas-face"/>'+
     '<path d="M'+(x+w)+' '+top+'l'+dx+' '+(-dy)+'v'+h+'l'+(-dx)+' '+dy+'z" class="atlas-side"/>'+windows+mullions+'</g>';
 }
-function atlasMarkup() {
+function atlasMarkup(useReference=false) {
   const key=state.landmark;
   const [name,caption,action,target]=landmarkNodes[key];
   const buttons=[['overview','Overview'],['terminal','Terminal Tower'],['key','Key Tower'],['public','200 Public Sq.']];
+  const controls='<div class="atlas-landmarks" aria-label="Cleveland landmarks">'+buttons.map(([id,label])=>click('landmark:'+id,label,'mini','aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
+    '<div class="atlas-readout" aria-live="polite"><div><strong>'+name+'</strong><small>'+caption+'</small></div>'+click('detail:'+action,target+' '+arrow,'mini')+'</div>';
+  if(useReference){
+    return '<div class="atlas-module"><div class="atlas-viewport atlas-reference">'+
+      '<img src="hud/cleveland-atlas-reference.webp" width="1280" height="720" alt="Blue wireframe illustration of downtown Cleveland, Ohio, looking across the riverfront toward the lake">'+
+      '</div>'+controls+'</div>';
+  }
   const wire='<svg class="atlas-blueprint" viewBox="0 0 440 240" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="blueprint-face" x2="1" y2="1"><stop stop-color="#1a8ddd" stop-opacity=".55"/><stop offset="1" stop-color="#062144" stop-opacity=".94"/></linearGradient></defs>'+
     '<g class="atlas-ground">'+[-180,-120,-60,0,60,120,180,240,300,360,420,480,540].map(x=>'<path d="M220 105L'+x+' 226"/>').join('')+
     [114,123,136,150,169,191,216].map(y=>'<path d="M0 '+y+'h440"/>').join('')+'</g>'+
@@ -287,8 +294,7 @@ function atlasMarkup() {
   return '<div class="atlas-module"><div class="atlas-viewport"><div class="atlas-projection">'+wire+'</div><div class="atlas-sweep"></div>'+
     '<span class="atlas-coords">41.4993° N · 81.6944° W</span><span class="atlas-river-label">CUYAHOGA RIVER</span>'+
     atlasLandmarks.map(([id,label,x,y])=>click('landmark:'+id,'<i></i><span>'+label+'</span>','atlas-pin pin-'+id,'style="--x:'+x/4.4+'%;--y:'+y/2.4+'%" aria-label="'+label+'" aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
-    '<div class="atlas-landmarks" aria-label="Cleveland landmarks">'+buttons.map(([id,label])=>click('landmark:'+id,label,'mini','aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
-    '<div class="atlas-readout" aria-live="polite"><div><strong>'+name+'</strong><small>'+caption+'</small></div>'+click('detail:'+action,target+' '+arrow,'mini')+'</div></div>';
+    controls+'</div>';
 }
 const clockFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function updateAtlasClock() {
@@ -924,7 +930,7 @@ function render() {
     return tile('business/'+key,name,value,hint,symbol);
   };
   const scene=atlasHome?renderCoreDesktop(ownerData,sectorUI(),{
-    atlas:atlasMarkup(),attention:alertWidget(),online:!offline(),wave
+    atlas:atlasMarkup(true),attention:alertWidget(),online:!offline(),wave
   }):renderScene({
     id,biz,workspace:state.ws==='home'?'home':route[1],panel:state.panel,label,
     workspaceLinks:nav(),sectionLinks:sectionNav(),records:recordWidget,

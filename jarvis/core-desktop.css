@@ -74,3 +74,21 @@
 .orbit-room[data-layout="stacked"] .core-row {min-height:42px}
 .orbit-room[data-layout="stacked"] .core-row-copy strong {font-size:13px}
 .orbit-room[data-layout="stacked"] .core-row-copy small {font-size:11px}
+
+/* Frame the city artwork inside the reference's baked-in interface. */
+.orbit-room .core-map .atlas-reference,
+.orbit-room[data-layout="stacked"] .core-map .atlas-reference {
+  display:block;
+  aspect-ratio:1072 / 514;
+  height:auto;
+  min-height:0;
+}
+.core-map .atlas-reference img {
+  position:absolute;
+  display:block;
+  width:calc(100% * 1280 / 1072);
+  max-width:none;
+  height:auto;
+  top:calc(-100% * 86 / 514);
+  left:calc(-100% * 136 / 1072);
+}
