@@ -1,1 +1,0 @@
-import{mt as e}from"./index-sD9Q4-R_.js";var t=e({type:`function`});export{t};

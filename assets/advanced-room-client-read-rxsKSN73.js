@@ -1,1 +1,0 @@
-import{o as e}from"./owner-tools.functions-Bkot_fhR.js";import{a as t}from"./city-of-work-data-CTb7xcjU.js";async function n(){return t(await e()).clients.map(e=>({id:e.id,name:e.name,bookings:e.bookingHistory.map(e=>({id:e.id,date:e.date,service:e.service}))}))}export{n as readClientRelationships};
