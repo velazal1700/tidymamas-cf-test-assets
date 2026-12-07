@@ -26,3 +26,5 @@
 @container(max-width:650px){.orbit-sector-grid{grid-template-columns:1fr 1fr}.orbit-visual{grid-column:1/-1;grid-row:1}.orbit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.orbit-directory,.orbit-queue{grid-row:2}.orbit-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:380px){.orbit-sector-shell{padding:8px;gap:7px}.orbit-sector-grid{grid-template-columns:1fr}.orbit-directory,.orbit-queue{grid-row:auto}.orbit-directory{grid-template-columns:1fr 1fr}.orbit-directory h3{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.orbit-hologram ellipse{animation:none}}body.reduce .orbit-hologram ellipse,body[data-effects] .orbit-hologram ellipse{animation:none}
+
+.orbit-view.orbit-mouse-dragging{cursor:grabbing;user-select:none}

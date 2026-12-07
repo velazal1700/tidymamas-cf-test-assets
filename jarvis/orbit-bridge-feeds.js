@@ -23,7 +23,7 @@ const project=(target,response,ids,fn)=>{
 };
 const fromRows=(r,items,label,map)=>Array.isArray(items)?result(r,items.map(map),label,items.length):unavailable();
 const entryLine=e=>line(e.title,e.kind,e.status);
-export const bridgeFeedIds=['neural','agents','missions','approvals','memory','sentinel','connectors','tasks','automations','social','family','vehicles','pets','work','factory','expansion','notes','muse','playbook'];
+export const bridgeFeedIds=['neural','agents','missions','approvals','memory','sentinel','connectors','tasks','automations','social','family','vehicles','pets','work','factory','expansion','notes','muse','playbook','radar','production','resources','policy','collaboration','home-tasks','agenda'];
 export async function refreshOrbitFeeds(invoke){
   const out=Object.create(null);
   const fetchCommand=async command=>{try{return unwrapOrbitResult(await invoke(command));}catch{return unavailable();}};
@@ -31,7 +31,7 @@ export async function refreshOrbitFeeds(invoke){
   const [core,state,social,entries,muse,ai,workflow]=await Promise.all([
     {operation:'core.state'},{operation:'state.read'},{operation:'social.read'},{operation:'entries.list'},{operation:'muse.status'},{operation:'ai.status'},{operation:'core.workflow.list'}
   ].map(fetchCommand));
-  project(out,core,['agents','missions','approvals','memory','sentinel'],(d,r)=>{
+  project(out,core,['agents','missions','approvals','memory','sentinel','resources','policy','collaboration'],(d,r)=>{
     const s=d?.state??{};
     const approvals=list(s.approvals)?.filter(a=>active(a.status));
     const memory=list(s.memory)?.filter(m=>!m.archivedAt);
@@ -40,23 +40,28 @@ export async function refreshOrbitFeeds(invoke){
       missions:fromRows(r,s.missions,'Recorded missions',m=>line(m.title,m.business,m.status)),
       approvals:fromRows(r,approvals,'Pending owner approvals',a=>line(a.title,'Owner decision required',a.status)),
       memory:fromRows(r,memory,'Unarchived memory records',m=>line(m.category,m.source,m.verified?'Verified':'Unverified')),
-      sentinel:fromRows(r,s.incidents,'Recorded incidents · not a health score',i=>line('Incident '+i.id,str(i.timestamp),i.status))
+      sentinel:fromRows(r,s.incidents,'Recorded incidents · not a health score',i=>line('Incident '+i.id,str(i.timestamp),i.status)),
+      resources:fromRows(r,d?.tools,'Reported registered tools · not capacity',t=>line(t.name,t.type)),
+      policy:typeof d?.agentPolicyVersion==='number'?result(r,[],'Reported agent policy version',d.agentPolicyVersion):unavailable(),
+      collaboration:typeof d?.verifiedDependencyHandoffs==='boolean'?result(r,[],'Verified dependency handoff support: '+(d.verifiedDependencyHandoffs?'reported enabled':'reported disabled')):unavailable()
     };
   });
-  project(out,state,['tasks','automations','connectors'],(d,r)=>({
+  project(out,state,['tasks','automations','connectors','home-tasks','agenda'],(d,r)=>({
     tasks:fromRows(r,list(d?.tasks)?.filter(t=>!flag(t.completed)),'Open recorded tasks',t=>line(t.title,t.due_date,t.priority)),
     automations:fromRows(r,list(d?.automations)?.filter(a=>flag(a.enabled)),'Enabled automations · not running jobs',a=>line(a.name,'','Enabled')),
-    connectors:fromRows(r,d?.integrations,'Reported integrations',i=>line(i.name,i.lastSuccessAt,i.status))
+    connectors:fromRows(r,d?.integrations,'Reported integrations',i=>line(i.name,i.lastSuccessAt,i.status)),
+    'home-tasks':fromRows(r,list(d?.tasks)?.filter(t=>!flag(t.completed)&&(!t.business||t.business==='personal')),'Open personal tasks · not classified as chores',t=>line(t.title,t.due_date,t.priority)),
+    agenda:fromRows(r,list(d?.tasks)?.filter(t=>!flag(t.completed)&&(!t.business||t.business==='personal')&&typeof t.due_date==='string'&&t.due_date.length>0),'Personal open tasks with due dates · not calendar events',t=>line(t.title,t.due_date,t.priority))
   }));
   project(out,social,['social'],(d,r)=>({social:fromRows(r,list(d?.platforms)?.filter(p=>p.state==='connected'),'Connected platform records',p=>line(p.name,p.brandName,p.state))}));
-  project(out,entries,['family','vehicles','pets','work','factory','expansion','notes'],(d,r)=>{
+  project(out,entries,['family','vehicles','pets','work','factory','expansion','notes','radar','production'],(d,r)=>{
     const e=list(d?.entries);
-    const kinds={family:'family',vehicles:'vehicle',pets:'pet',work:'work-log',factory:'biz-factory',expansion:'biz-goal',notes:'knowledge'};
+    const kinds={family:'family',vehicles:'vehicle',pets:'pet',work:'work-log',factory:'biz-factory',expansion:'biz-goal',notes:'knowledge',radar:'intel',production:'product'};
     return Object.fromEntries(Object.entries(kinds).map(([id,kind])=>[id,fromRows(r,e?.filter(x=>x.kind===kind),'Recorded '+kind+' entries',entryLine)]));
   });
-  // A connected bridge response is not proof that the Muse provider itself is online.
-  project(out,muse,['muse'],(d,r)=>({muse:result(r,[],'Muse status response received · provider state not inferred')}));
+  // Use the provider's explicit status, never infer it from the bridge response.
+  project(out,muse,['muse'],(d,r)=>({muse:typeof d?.connected==='boolean'&&typeof d?.enabled==='boolean'&&Array.isArray(d.capabilities)?result(r,d.capabilities.map(c=>line(c)),d.connected?'Muse reports connected':d.enabled?'Muse enabled · disconnected':'Muse disabled'):unavailable()}));
   project(out,ai,['neural'],(d,r)=>({neural:typeof d?.connectionStatus==='string'?result(r,[line(d.provider?.name,'AI provider',d.connectionStatus)],'Reported AI connection · '+d.connectionStatus):unavailable()}));
-  project(out,workflow,['playbook'],(d,r)=>({playbook:result(r,[],'Workflow library response received · count not inferred')}));
+  project(out,workflow,['playbook'],(d,r)=>({playbook:fromRows(r,d?.workflows,'Saved workflow definitions · not running jobs',w=>line(w.name,'Revision '+w.revision))}));
   return out;
 }

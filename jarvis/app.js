@@ -613,6 +613,10 @@ function orbitPosition(view) {
         tab.style.order=String((i-index+sectors.length)%sectors.length);
         if(tab.dataset.sectorTab===active.id)tab.setAttribute('aria-current','true');else tab.removeAttribute('aria-current');
       }
+      const focused=document.activeElement;
+      tabs.sort((a,b)=>Number(a.style.order)-Number(b.style.order));
+      for(const tab of tabs)menu.append(tab);
+      if(tabs.includes(focused))focused.focus({preventScroll:true});
       menu.scrollLeft=0;
     }
   }
@@ -786,6 +790,28 @@ function orbitEnd(event) {
   orbitPosition(orbitDrag.card.closest('.orbit-view'));
   orbitDrag=null;
 }
+// Mouse-only background drag: touch remains on the original native scroll and pinch controller.
+let cockpitMouseDrag;
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='mouse'||event.button!==0||orbitEdit||orbitPlace)return;
+  const view=event.target.closest('.orbit-view');
+  if(!view||event.target.closest('button,a,input,select,textarea,[contenteditable],.business-map-stage,.orbit-widget'))return;
+  cockpitMouseDrag={view,id:event.pointerId,x:event.clientX,left:view.scrollLeft,moved:false};
+});
+document.addEventListener('pointermove',event=>{
+  const drag=cockpitMouseDrag;
+  if(!drag||drag.id!==event.pointerId||!drag.view.isConnected)return;
+  if(!drag.moved&&Math.abs(event.clientX-drag.x)<5)return;
+  if(!drag.moved){drag.moved=true;drag.view.setPointerCapture(event.pointerId);drag.view.classList.add('orbit-mouse-dragging');}
+  drag.view.scrollLeft=drag.left-(event.clientX-drag.x);
+});
+function stopCockpitMouse(event){
+  if(!cockpitMouseDrag||cockpitMouseDrag.id!==event.pointerId)return;
+  cockpitMouseDrag.view.classList.remove('orbit-mouse-dragging');cockpitMouseDrag=null;
+}
+document.addEventListener('pointerup',stopCockpitMouse);
+document.addEventListener('pointercancel',stopCockpitMouse);
+document.addEventListener('lostpointercapture',stopCockpitMouse);
 document.addEventListener('pointerup',orbitEnd);
 document.addEventListener('pointercancel',orbitEnd);
 document.addEventListener('keydown',event=>{
