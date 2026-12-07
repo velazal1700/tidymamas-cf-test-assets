@@ -22,6 +22,8 @@
 // surface (Social) export honest empty lists. Server-function IDs are the
 // live build's (pin 23dc669 client chunks); a future app rebuild must
 // re-extract them from the admin.functions / owner-tools client chunks.
+// Responses arrive as seroval FRAME nodes ({ result, error, context }) —
+// see unwrapFrame below; the request bodies are the bare { t, f, m } form.
 
 const FN = {
   status: '071c9034ee157920f00ef33d2423b001609d4735aef36265881dffb10297f9d8',
@@ -62,12 +64,36 @@ function decodeSeroval(body) {
   return decode(body && typeof body.t === 'object' ? body.t : body);
 }
 
+// The live server answers every call with a seroval FRAME node — an object
+// { result, error, context } — NOT the bare function result. (The first
+// local stub mimicked the bare shape, which hid this: the overlay read
+// frame.ok / frame.unlocked — always undefined — so even a SUCCESSFUL
+// unlock was reported as "could not be verified.") A server-side throw
+// arrives in the frame's error slot (an Error node, t:13, message in .m)
+// while result stays undefined; surface it as a throw so callers render
+// the gate's catch-all, exactly like the real client does.
+function unwrapFrame(raw) {
+  if (raw && typeof raw === 'object' && raw.t === 10 && raw.p && Array.isArray(raw.p.k)) {
+    const keys = raw.p.k;
+    const ri = keys.indexOf('result'), ei = keys.indexOf('error'), ci = keys.indexOf('context');
+    if (ri !== -1 && ei !== -1 && ci !== -1) {
+      const errNode = raw.p.v[ei];
+      const isEmpty = !!errNode && errNode.t === 2 && (errNode.s === 0 || errNode.s === 1);
+      if (!isEmpty) {
+        throw new Error(errNode && typeof errNode.m === 'string' ? errNode.m : 'Server error');
+      }
+      return decodeSeroval(raw).result;
+    }
+  }
+  return decodeSeroval(raw);
+}
+
 const rpcHeaders = { 'x-tsr-serverFn': 'true', accept: 'application/json' };
 
 async function rpcGet(id) {
   const res = await fetch('/_serverFn/' + id, { headers: rpcHeaders, credentials: 'same-origin' });
   if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-  return decodeSeroval(await res.json());
+  return unwrapFrame(await res.json());
 }
 
 async function rpcUnlock(email, password) {
@@ -93,7 +119,7 @@ async function rpcUnlock(email, password) {
     body
   });
   if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-  return decodeSeroval(await res.json());
+  return unwrapFrame(await res.json());
 }
 
 // ---------- unlock overlay (shown only while the owner gate is closed) ----
