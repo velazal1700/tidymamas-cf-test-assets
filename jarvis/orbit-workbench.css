@@ -15,3 +15,37 @@
 .orbit-room[data-layout="stacked"] .md-bottom-strip{flex-wrap:wrap}
 
 .activation-list{display:grid;gap:7px}.activation-list .expanded-row{flex-wrap:wrap;align-items:flex-start}.activation-list .expanded-row>div:first-child{flex:1 1 200px}.activation-center progress{width:100%;height:9px;accent-color:#38bdf8}.activation-list small{display:block;color:#9fcfe8}.activation-list p{margin:4px 0;font-size:12px}.activation-center .chips{flex-wrap:wrap}
+
+/* Full View only. The room and its Settings controls use the existing shell. */
+.wb-page{gap:14px;padding-bottom:4px}
+.wb-source-summary{display:grid;gap:5px;padding:12px 14px;background:color-mix(in srgb,var(--surface) 88%,var(--accent));border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.wb-source-summary strong{font-size:1.2em;color:var(--ink)}
+.wb-source-summary small{line-height:1.45}
+.wb-connection[data-state="connected"]{color:#66ecaa}
+.wb-connection:is([data-state="offline"],[data-state="unavailable"],[data-state="rejected"]){color:#ff9aaa}
+.wb-connection:is([data-state="setup_required"],[data-state="reauthenticate"]){color:#ffe194}
+.wb-attention{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #c19750;border-radius:12px;color:#ffe194}
+.wb-page :is(button,input:not([type=checkbox]),select,summary,.mini){min-height:44px}
+.wb-page :is(summary,.mini){align-content:center}
+.wb-page :is(button,input,select,textarea,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wb-page>p[role="status"]:empty{display:none}
+.wb-page .wb-table-tools label,.wb-page .wb-editor label{font-size:14px}
+.wb-page input:not([type=checkbox]),.wb-page select,.wb-page textarea{font-size:16px}
+.wb-page [data-wb-list]{display:grid;gap:8px}
+.wb-page [data-wb-management]{scroll-margin-top:110px}
+.wb-primary-action{position:sticky;bottom:0;z-index:4;display:grid;padding:8px 0 max(6px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.wb-primary-action button{width:100%;min-height:48px}
+.wb-choice-list{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+.wb-choice-list button{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.wb-choice-list button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--surface) 76%,var(--accent))}
+.wb-orbit{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:16px;padding:8px 12px;overflow:hidden}
+.wb-orbit[open]::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:12px auto auto 50%;width:160px;aspect-ratio:1;transform:translateX(-50%);border:1px solid rgba(var(--accent-rgb),.3);border-radius:50%;box-shadow:0 0 30px rgba(var(--accent-rgb),.12);animation:wb-orbit-pulse 5s ease-in-out infinite alternate}
+@keyframes wb-orbit-pulse{to{opacity:.45;transform:translateX(-50%) scale(1.18)}}
+.wb-stage-readout,.wb-mission-readout{display:grid;gap:8px;padding:10px 0}
+.wb-timeline{margin:0;padding:0 0 0 14px;border-inline-start:2px solid var(--accent);list-style:none}
+.wb-timeline li{display:grid;gap:2px;padding:4px 0}
+.wb-timeline small{color:var(--muted)}
+.wb-page :is([data-mission-board],.record-detail dd){min-width:0;overflow-wrap:anywhere}
+.wb-upcoming{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.wb-upcoming li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
+.wb-upcoming time{color:var(--muted)}

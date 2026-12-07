@@ -4,11 +4,26 @@ import {specializedPanel,bindSpecialized,ownerFieldForm,entryData,describeOwnerF
 const kinds={family:'family',vehicles:'vehicle',pets:'pet',work:'work-log','work-log':'work-log',factory:'biz-factory',production:'product',expansion:'biz-goal',notes:'knowledge',radar:'intel','pet-readings':'pet-reading'};
 const taskIds=new Set(['tasks','home-tasks','high-tasks','agenda']);
 const workspaceModules={command:['command','missions','tasks','muse'],intelligence:['neural','agents','memory','sentinel','radar','simulator'],life:['family','vehicles','pets','work','calculator','home-tasks','notes','agenda'],operations:['missions','tasks','factory','production','resources','logistics','routes','assignments','performance','playbook'],capital:['businesses','revenue','capital-flow','finance','forecast','accounts','growth','bills'],integrations:['connectors','neural','muse','social'],setup:['connectors','operations-settings','policy'],settings:['operations-settings','policy'],muse:['muse','collaboration','agents'],tidymamas:['routes','availability','workforce','revenue','accounts','growth'],home:['command','neural','tasks','approvals','connectors']};
+const actionLabels={missions:'Create mission',approvals:'Review approvals',muse:'Open Muse actions','orbit-handoffs':'Review handoffs'};
+const dueRecords=(id,p,feed)=>{
+  if(id!=='tasks'&&id!=='factory')return [];
+  const records=p.records??(id==='tasks'?feed.rows:[]);
+  return records.map(record=>({title:record.title,date:id==='tasks'?(p.records?record.due_date:record.detail):record.data?.jarvisOwnerDetails?.dueDate,completed:record.completed}))
+    .filter(record=>!record.completed&&typeof record.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(record.date))
+    .sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+};
+const recordTitles={tasks:'Task list',factory:'Production records',agents:'Source roster',playbook:'Workflow definitions',missions:'Source mission records'};
+const sourceLabels={connected:'Connected',setup_required:'Setup required',reauthenticate:'Reconnect required',unavailable:'Unavailable',rejected:'Access rejected'};
+const observedTime=value=>{
+  if(!value)return '';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+};
 const actionModes={missions:'mission',approvals:'approve',muse:'muse','orbit-handoffs':'complete'};
 export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,notify,offline}){
   const views=new Map(),history=new Map();
   let busy=false;
-  const page=id=>{if(!views.has(id))views.set(id,{query:'',status:'',sort:'source',page:0,records:null,loadedAt:'',error:'',selected:''});return views.get(id);};
+  const page=id=>{if(!views.has(id))views.set(id,{query:'',status:'',sort:'source',page:0,records:null,loadedAt:'',error:'',selected:'',fullView:{}});return views.get(id);};
   const read=id=>getFeed(id,owner);
   const sector=id=>sectors.find(s=>s.modules?.includes(id))?.id||sectors.find(s=>s.featured?.includes(id))?.id||'front';
   const name=id=>definitions[id]?.[0]||id;
@@ -52,14 +67,38 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     return '<div class="wb-table-tools"><label>Search records<input data-wb-query value="'+escape(p.query)+'" type="search"></label><label>Status<select data-wb-status><option value="">All</option>'+[...new Set(all.map(r=>r.status).filter(Boolean))].sort().map(v=>'<option value="'+escape(v)+'"'+(p.status===v?' selected':'')+'>'+escape(v)+'</option>').join('')+'</select></label><label>Sort<select data-wb-sort>'+[['source','Source order'],['az','Name A–Z'],['za','Name Z–A']].map(([v,t])=>'<option value="'+v+'"'+(p.sort===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
     '<div data-wb-list>'+list(id)+'</div>';
   }
-  function list(id){const {escape,click}=ui(),p=page(id),a=filtered(id,p),pages=Math.max(1,Math.ceil(a.length/12));p.page=Math.min(p.page,pages-1);return '<p role="status" class="muted">'+a.length+' matching records · page '+(p.page+1)+' of '+pages+'</p>'+a.slice(p.page*12,p.page*12+12).map(r=>'<article class="glass expanded-row"><div><strong>'+escape(r.title)+'</strong><p>'+escape(r.detail)+'</p><small>'+escape(r.status)+'</small></div>'+(safeId(r.id)?click('wb-select:'+id+'/'+r.id,'Edit','mini'):'')+'</article>').join('')+(a.length?'':'<p>No matching records supplied.</p>')+'<div class="chips">'+(p.page>0?click('wb-page:'+id+'/-1','Previous','mini'):'')+(p.page+1<pages?click('wb-page:'+id+'/1','Next','mini'):'')+'</div>';}
+  function list(id){const {escape,click}=ui(),p=page(id),a=filtered(id,p),pages=Math.max(1,Math.ceil(a.length/12));p.page=Math.min(p.page,pages-1);return '<p role="status" class="muted">'+a.length+' '+(a.length===1?'record':'records')+(pages>1?' · Page '+(p.page+1)+' of '+pages:'')+'</p>'+a.slice(p.page*12,p.page*12+12).map(r=>'<article class="glass expanded-row"><div><strong>'+escape(r.title)+'</strong><p>'+escape(r.detail)+'</p><small>'+escape(r.status)+'</small></div>'+(safeId(r.id)?click('wb-select:'+id+'/'+r.id,'Edit','mini'):'')+'</article>').join('')+(a.length?'':p.query.trim()||p.status?'<p>No records match these filters.</p>'+click('wb-clear:'+id,'Clear filters','mini'):read(id).state==='connected'||p.records!==null?'<p>No records reported.</p>':'<p>Records are unavailable from this source.</p>')+'<div class="chips">'+(p.page>0?click('wb-page:'+id+'/-1','Previous','mini'):'')+(p.page+1<pages?click('wb-page:'+id+'/1','Next','mini'):'')+'</div>';}
   function detail(id,legacy){
     if(!definitions[id])return null;
     const {escape,click}=ui(),f=read(id),p=page(id),s=sector(id),mode=actionModes[id],h=history.get(id)||[];
-    const info='<section class="glass upgrade-panel"><h3>Source overview</h3><strong class="wb-value">'+escape(fmt(f))+'</strong><p>'+escape(f.label)+'</p><small>'+escape(f.source)+' · '+escape(f.state.replaceAll('_',' '))+' · '+escape(f.observedAt||'Source timestamp unavailable')+'</small></section>';
-    const actions='<div class="chips">'+click('wb-refresh:'+id,'Refresh source','mini')+(supported(id)&&linked()?click('wb-load:'+id,'Load editable records','mini'):'')+(mode?click('detail:orbit-system/'+s+'/'+mode,'Open '+escape(name(id))+' action','primary'):'')+click('detail:orbit-system/'+s+'/persist','Create owner handoff','mini')+click('detail:orbit-system/'+s+'/sources','Connection diagnostics','mini')+(definitions[id][2]?click(definitions[id][2],'Open existing workspace','mini'):'')+'</div>';
-    return {title:name(id),content:'<div class="wb-page" data-wb-module="'+id+'">'+info+actions+specializedPanel(id,owner,ui(),getFeed)+'<p role="status" class="muted">'+escape(p.error|| (p.loadedAt?'Records loaded '+p.loadedAt:''))+'</p><section class="glass upgrade-panel"><h3>Records</h3>'+table(id)+'</section><section class="glass upgrade-panel"><h3>Record management</h3>'+editor(id,p)+'</section>'+
-      (id==='calculator'?legacy.content:'')+'<details class="glass upgrade-panel"><summary>Observed session history</summary>'+h.map(v=>'<p>'+escape(v.seenAt)+' · '+escape(v.state)+' · '+escape(fmt(v))+'</p>').join('')+'<small>Session observations only; not an audit log.</small></details><section class="glass upgrade-panel"><h3>Related modules</h3><div class="wb-links">'+related(id).map(k=>click('detail:orbit-module/'+k,escape(name(k)),'mini')).join('')+'</div><a class="mini" href="/admin">Open owner HQ</a></section></div>'};
+    const pendingApproval=(id==='missions'||id==='command')&&read('approvals').state==='connected'&&read('approvals').value>0;
+    const observed=observedTime(f.observedAt);
+    const sourceState=offline()?'offline':f.state;
+    const info='<div class="wb-source-summary"><div><strong>'+escape(fmt(f))+'</strong> '+escape(f.label||'Source data unavailable')+'</div><small><span class="wb-connection" data-state="'+escape(sourceState)+'">'+escape(offline()?'Offline':sourceLabels[f.state]||'Source status unavailable')+'</span>'+(observed?' · Last synced '+escape(observed):'')+'</small></div>';
+    const attention=pendingApproval?'<aside class="wb-attention"><span>'+escape(fmt(read('approvals')))+' '+(read('approvals').value===1?'approval needs':'approvals need')+' review</span>'+click('detail:orbit-module/approvals','Review approvals','mini')+'</aside>':'';
+    const editable=supported(id)&&linked();
+    const primary=pendingApproval?click('detail:orbit-module/approvals','Review approvals','primary'):
+      mode?click('detail:orbit-system/'+s+'/'+mode,actionLabels[id],'primary'):
+      editable&&p.records===null?click('wb-load:'+id,'Load editable records','primary'):
+      editable?'<button type="button" class="primary" data-wb-editor-jump>Open record editor</button>':
+      definitions[id][2]?click(definitions[id][2],'Open workspace','primary'):click('wb-refresh:'+id,'Refresh source','primary');
+    const upcoming=dueRecords(id,p,f);
+    const next=upcoming.length?'<section class="glass upgrade-panel"><h3>'+ (id==='factory'?'Production target dates':'Upcoming and overdue tasks')+'</h3><ul class="wb-upcoming">'+upcoming.map(record=>'<li><strong>'+escape(record.title)+'</strong><time datetime="'+escape(record.date)+'">'+escape(record.date)+'</time></li>').join('')+'</ul></section>':'';
+    const specialized=specializedPanel(id,owner,ui(),getFeed,p.fullView);
+    const recordBody=table(id);
+    const records=['missions','agents','playbook','command','collaboration','automations'].includes(id)
+      ?'<details class="glass upgrade-panel"><summary>'+escape(recordTitles[id]||'Source records')+'</summary>'+recordBody+'</details>'
+      :'<section class="glass upgrade-panel"><h3>'+escape(recordTitles[id]||'Records')+'</h3>'+recordBody+'</section>';
+    const more='<details class="glass upgrade-panel wb-more"><summary>More</summary><div class="chips">'+click('wb-refresh:'+id,'Refresh source','mini')+
+      click('detail:orbit-system/'+s+'/persist','Create owner handoff','mini')+click('detail:orbit-system/'+s+'/sources','Connection diagnostics','mini')+
+      (pendingApproval&&mode?click('detail:orbit-system/'+s+'/'+mode,actionLabels[id],'mini'):'')+
+      (definitions[id][2]?click(definitions[id][2],'Open existing workspace','mini'):'')+'</div><p class="muted">'+escape(f.source||'Source unavailable')+'</p>'+
+      '<details><summary>Observed session history</summary>'+h.map(v=>'<p>'+escape(observedTime(v.seenAt))+' · '+escape(v.state)+' · '+escape(fmt(v))+'</p>').join('')+
+      '<small>Session observations only.</small></details><h3>Related modules</h3><div class="wb-links">'+related(id).map(k=>click('detail:orbit-module/'+k,escape(name(k)),'mini')).join('')+'</div><a class="mini" href="/admin">Open owner HQ</a></details>';
+    return {title:name(id),content:'<div class="wb-page" data-wb-module="'+id+'">'+info+attention+
+      '<p role="status" class="muted">'+escape(p.error||(p.loadedAt?'Records loaded '+observedTime(p.loadedAt):''))+'</p>'+next+specialized+records+
+      (supported(id)?'<section class="glass upgrade-panel" data-wb-management tabindex="-1"><h3>Record management</h3>'+editor(id,p)+'</section>':'')+
+      (id==='calculator'?legacy.content:'')+more+'<div class="wb-primary-action">'+primary+'</div></div>'};
   }
   async function load(id){const p=page(id);if(!supported(id)||!linked()){p.error='Owner connector unavailable.';return;}p.records=null;p.selected='';p.error='';try{
     const input=taskIds.has(id)?{filter:id==='high-tasks'?'high':id==='agenda'||id==='home-tasks'?'open':'all',...(scope(id)?{business:scope(id)}:{})}:{kind:kinds[id]};
@@ -77,10 +116,25 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     if(kind==='wb-load'){busy=true;try{await load(id);}finally{busy=false;}}
     if(kind==='wb-select'&&p.records?.some(r=>r.id===val))p.selected=val;
     if(kind==='wb-new')p.selected='';
+    if(kind==='wb-clear'){p.query='';p.status='';p.page=0;}
     if(kind==='wb-page')p.page=Math.max(0,p.page+Number(val));
-    if(!owner.ownerLocked?.()&&document.querySelector('#layer [data-wb-module="'+id+'"]'))open('orbit-module/'+id,true);
+    if(!owner.ownerLocked?.()&&document.querySelector('#layer [data-wb-module="'+id+'"]')){
+      p.scroll=document.querySelector('#layer').scrollTop;
+      open('orbit-module/'+id,true);
+    }
   }
-  function bind(root){bindSpecialized(root);const node=root.querySelector('[data-wb-module]');if(!node)return;const id=node.dataset.wbModule,p=page(id);
+  function bind(root){const node=root.querySelector('[data-wb-module]');if(!node)return;const id=node.dataset.wbModule,p=page(id);
+    bindSpecialized(node,p.fullView,owner,(attribute,index)=>{
+      const scroll=root.scrollTop;
+      open('orbit-module/'+id,true);
+      root.scrollTop=scroll;
+      root.querySelector('['+attribute+'="'+index+'"]')?.focus({preventScroll:true});
+    });
+    node.querySelector('[data-wb-editor-jump]')?.addEventListener('click',()=>{
+      const management=node.querySelector('[data-wb-management]');
+      management?.focus({preventScroll:true});
+      management?.scrollIntoView({block:'start'});
+    });
     const update=()=>{p.page=0;node.querySelector('[data-wb-list]').innerHTML=list(id);};
     node.querySelector('[data-wb-query]').addEventListener('input',e=>{p.query=e.target.value;update();});
     node.querySelector('[data-wb-status]').addEventListener('change',e=>{p.status=e.target.value;update();});
@@ -100,5 +154,5 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     });
   }
   document.addEventListener('jarvis:owner-locked',()=>{views.clear();history.clear();});
-  return {detail,directory,observe,action,bind};
+  return {detail,directory,observe,action,bind,rememberScroll:(id,scroll)=>{page(id).scroll=scroll;},scrollFor:id=>page(id).scroll??0};
 }

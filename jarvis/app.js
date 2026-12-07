@@ -1176,18 +1176,28 @@ function detail(id,refresh=false) {
     content='<p class="muted">'+(offline()?'Offline mode active':'Connected')+' · '+state.queue.length+' queued actions</p>'+preferences()+state.queue.map(item=>'<article class="glass expanded-row"><strong>'+escape(item.message)+'</strong><small>'+new Date(item.at).toLocaleTimeString()+'</small></article>').join('')+click('sync','Sync now '+arrow,'mini');
   }
   if(!title) return;
-  if(!refresh && layer.open && currentDetail!==id) detailHistory.push(currentDetail);
+  if(!refresh && layer.open && currentDetail!==id){
+    const currentModule=layer.querySelector('[data-wb-module]')?.dataset.wbModule;
+    if(currentModule)workbenches.rememberScroll(currentModule,layer.scrollTop);
+    detailHistory.push(currentDetail);
+  }
   currentDetail=id;
   layer.innerHTML='<div class="detail-shell"><header class="detail-header"><div><span class="eyebrow">JARVIS 5026 / FULL VIEW</span><h2 id="detail-title">'+title+'</h2></div><div class="chips">'+(detailHistory.length?click('back','Back','mini'):'')+click('close',icon('close'),'mini close','aria-label="Close full view"')+'</div></header><div class="detail-content">'+content+'</div></div>';
   bindCalculator(layer);
   workbenches.bind(layer);
   bindInstrumentPanel(layer);
   if(!layer.open) layer.showModal();
+  const fullViewModule=layer.querySelector('[data-wb-module]')?.dataset.wbModule;
+  if(fullViewModule)layer.scrollTop=workbenches.scrollFor(fullViewModule);
   if(key==='search')paintOrbitSearch();
-  if(!refresh) ($('[data-jarvis-search]',layer)||$('.close',layer)).focus();
+  if(!refresh) ($('[data-jarvis-search]',layer)||$('.close',layer)).focus({preventScroll:true});
 }
 const detailHistory = [];
-layer.addEventListener('close',()=>{detailHistory.length=0;currentDetail='';});
+layer.addEventListener('close',()=>{
+  const module=layer.querySelector('[data-wb-module]')?.dataset.wbModule;
+  if(module&&!ownerData.ownerLocked())workbenches.rememberScroll(module,layer.scrollTop);
+  detailHistory.length=0;currentDetail='';
+});
 function backDetail() {
   const next=detailHistory.pop();
   if(next) detail(next,true);
