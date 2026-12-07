@@ -84,17 +84,13 @@ export const sectors = [
       "automations",
       "social",
       "assignments",
-      "hiring",
       "policy",
       "escalations",
       "collaboration",
-      "reviews",
-      "availability",
-      "publishing"
+      "availability"
     ],
     "featured": [
       "workforce",
-      "hiring",
       "collaboration",
       "approvals",
       "automations",
@@ -126,7 +122,6 @@ export const sectors = [
     "core": "CAPITAL MATRIX · BUSINESS REVENUE CORE",
     "tabs": [
       "Revenue",
-      "Payroll",
       "Businesses",
       "Forecast"
     ],
@@ -138,34 +133,26 @@ export const sectors = [
       "businesses",
       "revenue",
       "capital-flow",
-      "payroll",
       "expansion",
-      "margin",
       "forecast",
       "accounts",
-      "subscriptions",
-      "payouts",
-      "growth",
-      "tax"
+      "growth"
     ],
     "featured": [
       "revenue",
       "finance",
       "businesses",
-      "payroll",
       "expansion",
       "forecast"
     ],
     "metrics": [
       "businesses",
       "revenue",
-      "payroll",
       "capital-flow"
     ],
     "bottomStats": [
       "businesses",
       "revenue",
-      "payroll",
       "accounts",
       "growth",
       "forecast"
@@ -197,12 +184,8 @@ export const sectors = [
       "work",
       "calculator",
       "home-tasks",
-      "maintenance",
       "notes",
-      "supplies",
-      "routines",
-      "agenda",
-      "utilities"
+      "agenda"
     ],
     "featured": [
       "family",
@@ -223,7 +206,6 @@ export const sectors = [
       "vehicles",
       "pets",
       "work",
-      "utilities",
       "calculator"
     ]
   },
@@ -255,14 +237,10 @@ export const sectors = [
       "twins",
       "missions",
       "sentinel",
-      "evolution",
-      "council",
       "connectors",
       "radar"
     ],
     "featured": [
-      "evolution",
-      "council",
       "connectors",
       "radar",
       "agents",
@@ -290,11 +268,11 @@ export const sectors = [
 export const definitions = {
   'today-completed':['Completed cleans','calendar','detail:business/bookings'], 'today-upcoming':['Upcoming cleans','calendar','detail:routes'], 'active-clients':['Active clients','users','detail:business/clients'], 'quoted-leads':['Quoted leads','target','detail:business/leads'], 'booked-today':['Booked revenue today','chart','detail:business/money'], 'forecast14':['Booked next 14 days','chart','detail:forecast'], 'open-invoices':['Outstanding clean count','inbox','detail:business/money'], 'personal-finance':['Recorded personal balance','chart'], 'bills':['Upcoming recorded bills','calendar'], 'high-tasks':['High-priority open tasks','inbox'], 'work-log':['Work log records','briefcase'], 'pet-readings':['Pet habitat readings','activity'], 'core-activity':['Core activity','activity'], 'agent-tools':['Agent tool roster','layers'],
   command:['Command Center','terminal','detail:command'], missions:['Autonomous Mission Control','target'], tasks:['Task Grid','inbox'], factory:['Factory Operations','layers'], production:['Production Pipeline','layers'], resources:['Resource Management','sliders'], logistics:['Operations Logistics','route'], routes:['Route & Deployment','route','detail:routes'], assignments:['Team Assignments','users'], performance:['Performance Analytics','chart'], playbook:['Automation Playbook','layers'], 'operations-settings':['Operations Settings','settings','ws:settings'],
-  workforce:['Workforce Command','users'], approvals:['Approval Center','inbox'], automations:['Automation Lattice','settings'], social:['Social Broadcast','share'], hiring:['Hiring Pipeline','users'], policy:['Policy Queue','inbox'], escalations:['Escalations','eye','detail:business/open'], collaboration:['Collaboration Flow','link'], reviews:['Performance Reviews','chart'], availability:['Crew Availability','calendar','detail:business/week'], publishing:['Social Scheduling','calendar','detail:business/social'],
-  neural:['Neural Intelligence Core','activity'], agents:['AI Agent Universe','users'], muse:['Muse Intelligence Bridge','link'], simulator:['Future Simulator','chart','detail:forecast'], memory:['Infinite Memory Vault','layers'], twins:['Business Digital Twins','briefcase','biz:overview'], sentinel:['Sentinel Defense System','eye'], evolution:['Evolution Reactor','settings'], council:['AI Council Chamber','users'], connectors:['Universal Connector Gateway','link'], radar:['Opportunity Radar','target'],
+  workforce:['Workforce Command','users'], approvals:['Approval Center','inbox'], automations:['Automation Lattice','settings'], social:['Social Broadcast','share'], policy:['Policy Queue','inbox'], escalations:['Escalations','eye','detail:business/open'], collaboration:['Collaboration Flow','link'], availability:['Crew Availability','calendar','detail:business/week'],
+  neural:['Neural Intelligence Core','activity'], agents:['AI Agent Universe','users'], muse:['Muse Intelligence Bridge','link'], simulator:['Future Simulator','chart','detail:forecast'], memory:['Infinite Memory Vault','layers'], twins:['Business Digital Twins','briefcase','biz:overview'], sentinel:['Sentinel Defense System','eye'], connectors:['Universal Connector Gateway','link'], radar:['Opportunity Radar','target'],
   finance:['Personal Finance','chart','ws:capital'],
-  businesses:['Business Matrix','briefcase','biz:overview'], revenue:['Revenue Towers','chart','detail:business/money'], 'capital-flow':['Capital Flow','chart','detail:business/money'], payroll:['Payroll Core','users'], expansion:['Expansion Index','target'], margin:['Margin Analyzer','chart'], forecast:['Cash Forecast','chart','detail:forecast'], accounts:['Outstanding Accounts','inbox','detail:business/money'], subscriptions:['Subscription Health','clock'], payouts:['Payout Routing','chart'], growth:['Growth Signals','activity','detail:business/leads'], tax:['Tax Readiness','inbox'],
-  family:['Family Calendar','calendar'], vehicles:['Vehicle Bay','route'], pets:['Pet Habitat','heart'], work:['Work Planner','briefcase'], calculator:['Calculator Core','sliders'], 'home-tasks':['Home Tasks','inbox'], maintenance:['Maintenance Alerts','settings'], notes:['Shared Notes','terminal'], supplies:['Supply Levels','layers'], routines:['Routine Engine','clock'], agenda:['Daily Agenda','calendar'], utilities:['Support Utilities','settings']
+  businesses:['Business Matrix','briefcase','biz:overview'], revenue:['Revenue Towers','chart','detail:business/money'], 'capital-flow':['Capital Flow','chart','detail:business/money'], expansion:['Expansion Index','target'], forecast:['Cash Forecast','chart','detail:forecast'], accounts:['Outstanding Accounts','inbox','detail:business/money'], growth:['Growth Signals','activity','detail:business/leads'],
+  family:['Family Calendar','calendar'], vehicles:['Vehicle Bay','route'], pets:['Pet Habitat','heart'], work:['Work Planner','briefcase'], calculator:['Calculator Core','sliders'], 'home-tasks':['Home Tasks','inbox'], notes:['Shared Notes','terminal'], agenda:['Daily Agenda','calendar']
 };
 const num=(v)=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const usd=v=>v===null?'—':v.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -362,7 +340,7 @@ const quickDockItems = [
   ['orbit-sector:capital','Businesses','layers'],['detail:orbit-module/factory','Factory','layers'],['detail:orbit-module/tasks','Tasks','inbox'],
   ['detail:orbit-module/missions','Missions','target'],['orbit-sector:human','Workforce','users'],['detail:orbit-module/approvals','Approvals','eye'],
   ['detail:orbit-module/automations','Automations','settings'],['detail:business/social','Social','share'],['detail:business/money','Finance','chart'],
-  ['detail:orbit-module/payroll','Paycheck','chart'],['orbit-sector:life','Family','heart'],['detail:orbit-module/vehicles','Vehicles','route'],
+  ['orbit-sector:life','Family','heart'],['detail:orbit-module/vehicles','Vehicles','route'],
   ['detail:orbit-module/pets','Pets','heart'],['detail:orbit-module/work','Work','briefcase'],['detail:orbit-module/calculator','Calculator','sliders'],
 ];
 // Tabs are presentation only. Never infer task progress, agent activity, or health.
@@ -370,8 +348,8 @@ const tabSets={
   operations:[['Overview',['missions','tasks','factory','routes']],['Missions',['missions']],['Tasks',['tasks','high-tasks']],['Factory',['factory','production']]],
   human:[['Queue',['escalations','approvals','availability']],['Approvals',['approvals']],['Agents',['agents','workforce','assignments']],['Automations',['automations','playbook']]],
   nexus:[['Mission Queue',['missions']],['Approvals',['approvals']],['Agents',['agents','agent-tools']],['Instruments',['neural','muse','memory','sentinel','connectors','core-activity']]],
-  capital:[['Revenue',['revenue','capital-flow','accounts']],['Payroll',['payroll']],['Businesses',['businesses','expansion']],['Forecast',['forecast','forecast14','simulator']]],
-  life:[['Schedule',['family','agenda','work']],['Vehicles',['vehicles','maintenance']],['Pets',['pets','pet-readings']],['Tasks',['home-tasks','routines']]]
+  capital:[['Revenue',['revenue','capital-flow','accounts']],['Businesses',['businesses','expansion']],['Forecast',['forecast','forecast14','simulator']]],
+  life:[['Schedule',['family','agenda','work']],['Vehicles',['vehicles']],['Pets',['pets','pet-readings']],['Tasks',['home-tasks']]]
 };
 const selectedTabs=new Map();
 const titleFor=id=>definitions[id]?.[0]||id;

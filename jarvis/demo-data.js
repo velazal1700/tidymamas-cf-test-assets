@@ -786,13 +786,63 @@ export async function orbitInvoke(command) {
 
 export const orbitFeeds = {};
 
+// ---------- agent roster truth (companion worker registry) -----------------
+// The bridge's core.state reports the 30 registered agent role NAMES; the
+// per-agent statuses live in the companion worker's registry (verified live
+// at its deploy: 27 active, 3 setup_required). No bridge operation carries
+// the statuses, so the wiring annotates the roster feed with the registry's
+// verified split — names still come from the live core.state read, only the
+// status column is annotated, and the headline value becomes the ACTIVE
+// count instead of the roster size. The three setup_required agents and
+// their honest reasons (the missing providers are the same ones the
+// erasure ledger records):
+const AGENT_SETUP_REQUIRED = {
+  'Compliance Auditor': 'Setup required — verified tax documents / compliance provider not connected',
+  'Social Media Manager': 'Setup required — authorized publishing / scheduled-post provider not connected',
+  'Customer Support Specialist': 'Setup required — no customer messaging channel connected to the worker'
+};
+function annotateAgentRoster() {
+  const feed = orbitFeeds.agents;
+  if (!feed || feed.state !== 'connected' || !Array.isArray(feed.rows)) return;
+  let active = 0;
+  const rows = feed.rows.map(r => {
+    const held = r && typeof r.title === 'string' ? AGENT_SETUP_REQUIRED[r.title] : undefined;
+    if (held) return { ...r, status: held };
+    active++;
+    return { ...r, status: 'Active' };
+  });
+  const heldCount = rows.length - active;
+  orbitFeeds.agents = {
+    ...feed,
+    rows,
+    value: active,
+    label: 'Registered agents · ' + active + ' active' + (heldCount ? ' · ' + heldCount + ' setup required' : '')
+  };
+}
+
 export async function refreshOrbitData() {
   const fresh = await refreshOrbitFeeds(orbitInvoke, { dashboard });
   for (const key of Object.keys(orbitFeeds)) delete orbitFeeds[key];
   Object.assign(orbitFeeds, fresh);
+  annotateAgentRoster();
   window.dispatchEvent(new Event('jarvis:orbit-feeds'));
 }
 
 // First fill: fire and forget — a feed that cannot answer degrades to the
 // mapper's honest unavailable/setup states, never to stale or invented data.
 refreshOrbitData().catch(() => {});
+
+// Provider statuses are live facts with short windows — the Muse bridge,
+// for one, reports connected only while the Muse side has heartbeated
+// within the worker's own 120-second window. A single boot-time read would
+// freeze whatever state happened to hold at page load (the v2 regression:
+// the bridge read "unavailable" for the whole session after one dark
+// instant, where the React app polls muse.status every 15 s). Re-read on a
+// 30-second cycle while the page is visible; every cycle re-asks the
+// provider and renders its explicit current status — connected when the
+// Muse end is live, honestly unavailable when it is dark. Nothing is
+// inferred or carried over between cycles.
+setInterval(() => {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  refreshOrbitData().catch(() => {});
+}, 30000);

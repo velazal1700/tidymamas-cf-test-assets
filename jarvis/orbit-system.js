@@ -3,7 +3,7 @@ import {unwrapOrbitResult} from './orbit-bridge-feeds.js';
 const plans={
  front:{modules:['routes','availability','escalations','revenue','forecast','twins','growth','accounts','today-completed','today-upcoming','active-clients','quoted-leads','booked-today'],links:[['operations','routes'],['human','availability'],['capital','revenue'],['nexus','twins'],['life','agenda']],action:'task',signal:'Bookings → staffing → cash → intelligence'},
  operations:{links:[['human','assignments'],['nexus','missions'],['capital','forecast'],['front','routes'],['life','work']],action:'mission',signal:'Command → tasks → missions → delivery'},
- human:{links:[['operations','tasks'],['nexus','approvals'],['capital','payroll'],['front','availability'],['life','agenda']],action:'task',signal:'People → decisions → scheduled work'},
+ human:{links:[['operations','tasks'],['nexus','approvals'],['front','availability'],['life','agenda']],action:'task',signal:'People → decisions → scheduled work'},
  nexus:{links:[['operations','missions'],['human','approvals'],['capital','forecast'],['front','twins'],['life','agenda']],action:'muse',signal:'Signals → evidence → owner decisions'},
  capital:{links:[['front','revenue'],['operations','factory'],['human','approvals'],['nexus','simulator'],['life','work']],action:'task',signal:'Revenue → obligations → planning'},
  life:{links:[['operations','tasks'],['human','availability'],['capital','accounts'],['nexus','memory'],['front','routes']],action:'task',signal:'Personal plans → tasks → availability'}
