@@ -351,21 +351,29 @@ export function orbitMenu(click,icon){
   return '<nav class="orbit-sector-menu" aria-label="360 degree sections">'+sectors.map(s=>click('orbit-sector:'+s.id,icon(s.icon,16)+'<span>'+(s.shortName||s.name)+'</span>','orbit-sector-tab','data-sector-tab="'+s.id+'"')).join('')+'</nav>';
 }
 const desktopDesign = {
-  operations: {directory:'Operations System Directory', control:'Mission Control', diagnostics:'Command Diagnostics', caption:'Mission route · task flow · factory sync', dock:'Factory'},
-  human: {directory:'Workforce System Directory', control:'Human Command Control', diagnostics:'Workforce Operations Feed', caption:'People network · approval pathways', dock:'Workforce'},
-  capital: {directory:'Capital & Business Directory', control:'Business & Capital Control', diagnostics:'Capital Matrix Diagnostics', caption:'Capital in · operating flow · growth', dock:'Finance'},
-  life: {directory:'Life Support Directory', control:'Household Operations Control', diagnostics:'Life Support Diagnostics', caption:'Family schedule · fleet · home', dock:'Family'},
-  nexus: {directory:'Nexus System Directory', control:'Autonomous Mission Control', diagnostics:'System Intelligence Feed', caption:'Intelligence operations · Cleveland node', dock:'Nexus'}
+  operations: {directory:'Operations System Directory', control:'Mission Control', diagnostics:'Command Diagnostics', caption:'Mission route · task flow · factory sync'},
+  human: {directory:'Workforce System Directory', control:'Human Command Control', diagnostics:'Workforce Operations Feed', caption:'People network · approval pathways'},
+  capital: {directory:'Capital & Business Directory', control:'Business & Capital Control', diagnostics:'Capital Matrix Diagnostics', caption:'Capital in · operating flow · growth'},
+  life: {directory:'Life Support Directory', control:'Household Operations Control', diagnostics:'Life Support Diagnostics', caption:'Family schedule · fleet · home'},
+  nexus: {directory:'Nexus System Directory', control:'Autonomous Mission Control', diagnostics:'System Intelligence Feed', caption:'Intelligence operations · Cleveland node'}
 };
 const nodeNames = {command:'Command',factory:'Factory',missions:'Missions',workforce:'Workforce',approvals:'Approvals',automations:'Automations',social:'Social',businesses:'Businesses',revenue:'Revenue',finance:'Finance',payroll:'Payroll',expansion:'Expansion',forecast:'Forecast',family:'Family',vehicles:'Vehicles',pets:'Pets',work:'Work',calculator:'Calculator', 'home-tasks':'Home'};
-const quickDockItems = [
-  ['orbit-sector:front','Core','command'],['orbit-sector:operations','Command','terminal'],['biz:overview','Business','briefcase'],
-  ['orbit-sector:capital','Businesses','layers'],['detail:orbit-module/factory','Factory','layers'],['detail:orbit-module/tasks','Tasks','inbox'],
-  ['detail:orbit-module/missions','Missions','target'],['orbit-sector:human','Workforce','users'],['detail:orbit-module/approvals','Approvals','eye'],
-  ['detail:orbit-module/automations','Automations','settings'],['detail:business/social','Social','share'],['detail:business/money','Finance','chart'],
-  ['detail:orbit-module/payroll','Paycheck','chart'],['orbit-sector:life','Family','heart'],['detail:orbit-module/vehicles','Vehicles','route'],
-  ['detail:orbit-module/pets','Pets','heart'],['detail:orbit-module/work','Work','briefcase'],['detail:orbit-module/calculator','Calculator','sliders'],['orbit-sector:nexus','Nexus','activity'],
-];
+const dockModules = {
+  front:['routes','today-upcoming','active-clients','booked-today'],
+  operations:['command','factory','tasks','missions'],
+  human:['workforce','approvals','automations','social'],
+  capital:['businesses','finance','payroll','forecast'],
+  life:['family','vehicles','pets','work','home-tasks','calculator'],
+  nexus:['neural','agents','muse','connectors']
+};
+export function orbitDial(click,icon,escape){
+  const ring=sectors.map((s,i)=>click('orbit-sector:'+s.id,icon(s.icon,16),'orbit-dial-stop',
+    'data-dial-sector="'+s.id+'" style="--stop:'+i*60+'deg" aria-label="'+escape(s.shortName||s.name)+'" title="'+escape(s.shortName||s.name)+'"')).join('');
+  const shortcuts=sectors.map(s=>'<div class="orbit-dial-shortcuts" data-dial-shortcuts="'+s.id+'" hidden>'+
+    dockModules[s.id].map(id=>click('detail:orbit-module/'+id,icon(definitions[id][1],14)+'<span>'+escape(nodeNames[id]||definitions[id][0])+'</span>','mini')).join('')+'</div>').join('');
+  return '<nav class="orbit-dial" aria-label="Orbit desktop menu"><div class="orbit-dial-wheel"><div class="orbit-dial-ring">'+ring+
+    '</div></div><div class="orbit-dial-panel"><strong class="orbit-dial-name"></strong>'+shortcuts+'</div></nav>';
+}
 // Tabs are presentation only. Never infer task progress, agent activity, or health.
 const tabSets={
   operations:[['Overview',['missions','tasks','factory','routes']],['Missions',['missions']],['Tasks',['tasks','high-tasks']],['Factory',['factory','production']]],
@@ -450,7 +458,6 @@ export function renderSector(s,owner,ui,extra=''){
     '<div class="md-orb-grid">'+s.featured.map(orbNode).join('')+'</div><div class="md-core-plate">'+escape(s.core)+'</div></section>'+
     '<aside class="md-right-col">'+controlQueue(s,owner,ui)+'<div class="md-panel"><div class="md-panel-head"><strong>'+escape(design.diagnostics)+'</strong></div><div class="md-diag-list">'+s.metrics.map(id=>sourceRow(id,owner,ui)).join('')+'</div></div></aside></div>'+
     '<footer class="md-bottom-strip"><div class="md-bottom-title">'+icon(s.icon,23)+'<div><strong>'+escape(s.footerTitle)+'</strong><small>'+escape(s.footerSub)+'</small></div></div><div class="md-bottom-stats">'+s.bottomStats.map(id=>{const f=getFeed(id,owner);return click('detail:orbit-module/'+id,'<small>'+escape(titleFor(id))+'</small><strong>'+escape(reading(f))+'</strong>','md-bstat');}).join('')+'</div><img class="md-terrain" src="hud/orbit-terrain.webp" width="112" height="42" alt=""></footer>'+
-    '<nav class="md-quick-dock" aria-label="Quick module navigation">'+quickDockItems.map(([act,label,ico])=>click(act,icon(ico,15)+'<span>'+escape(label)+'</span>','md-dock-item','aria-label="'+escape(label)+'"'+(label===design.dock?' data-featured="true"':''))).join('')+'</nav>'+
     '</div>'+extra+'</section>';
 }
 
