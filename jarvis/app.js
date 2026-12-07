@@ -512,11 +512,11 @@ function toggleDockVoice() {
   });
 }
 
-const orbitSize=6000;
+const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
 const orbitZooms={};
-const orbitZoom=()=>orbitZooms[state.ws]??1;
+const orbitZoom=()=>orbitZooms[state.ws]??(window.innerWidth<430?0.78:1);
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -565,6 +565,7 @@ function orbitMarkup(scene) {
     '<div class="orbit-toolbar"><span class="orbit-bearing">000°</span><span class="orbit-prompt" role="status">'+prompt+'</span>'+
     click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
+    click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
     orbitMenu(click,icon)+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
@@ -583,12 +584,12 @@ function orbitPosition(view) {
   const midpoint=(view.scrollLeft+view.clientWidth/2)/scale;
   const cockpit=$('.orbit-cockpit',view);
   const center=Math.round(midpoint/orbitSize)*orbitSize;
-  cockpit.style.left=(center-cockpit.offsetWidth*.39)*scale+'px';
+  cockpit.style.left=(center-cockpit.offsetWidth/2)*scale+'px';
   cockpit.style.transform='scale('+scale+')';
   let sectorHeight=0;
   for(const node of view.querySelectorAll('[data-orbit-sector]')){
     const x=Number(node.dataset.orbitX);
-    const width=Math.min(900,Math.max(320,view.clientWidth));
+    const width=node.classList.contains('md-desktop-sector')?1180:Math.min(900,Math.max(320,view.clientWidth));
     node.style.width=width+'px';
     node.style.left=(x+Math.round((midpoint-x)/orbitSize)*orbitSize-width/2)*scale+'px';
     node.style.transform='scale('+scale+')';
@@ -624,7 +625,7 @@ function orbitPosition(view) {
     node.style.transform='scale('+scale+')';
   }
   const track=$('.orbit-track',view);
-  track.style.height=Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px';
+  track.style.height='calc('+Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
@@ -890,7 +891,7 @@ function commandForm() {
 }
 function routeIntent(value) {
   const t = value.toLowerCase().trim();
-  const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+s.id||t===s.id));
+  const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+(s.shortName||s.name).toLowerCase()||t==='open '+s.id||t===s.id));
   if(sector){if(!orbitEnabled())setRoute('home');const tab=$('[data-sector-tab="'+sector.id+'"]');if(tab)tab.click();return;}
   const keys = [['social',/social|post|publish/],['week',/krista|week schedule/],['leads',/lead|prospect/],['open',/open items|tasks/],['bookings',/book|cleaning schedule/],['clients',/client|customer/],['money',/money|invoice|payment/]];
   const match = keys.find(([,re])=>re.test(t));
@@ -1031,6 +1032,18 @@ document.addEventListener('click',async e=>{
         orbitViews[state.ws]=sector.x;
         view.scrollLeft=target*scale-view.clientWidth/2;
         orbitPosition(view);
+      }
+      break;
+    }
+    case 'orbit-fit': {
+      const view=$('.orbit-view');
+      if(view){
+        const active=sectorAt((view.scrollLeft+view.clientWidth/2)/orbitZoom(),orbitSize);
+        const width=active.id==='front'?$('.orbit-cockpit',view).offsetWidth:1180;
+        const fit=Math.max(orbitMinZoom(view),Math.min(1,(view.clientWidth-8)/width));
+        const mid=(view.scrollLeft+view.clientWidth/2)/orbitZoom();
+        const target=active.x+Math.round((mid-active.x)/orbitSize)*orbitSize;
+        setOrbitZoom(view,Math.abs(orbitZoom()-fit)<.025?1.15:fit,view.clientWidth/2,target);
       }
       break;
     }

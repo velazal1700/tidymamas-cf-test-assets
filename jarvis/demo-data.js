@@ -748,6 +748,10 @@ export const live = built.live;
 // unwrap above applies to it exactly like the other functions. Commands are
 // plain JSON-shaped objects, so the request body needs only the small
 // encoder below (same node shapes rpcUnlock writes by hand).
+// Per the source-closure contract, refreshOrbitFeeds also receives the
+// validated getDashboard response: the mapper's projectOrbitDashboard
+// supplies the workforce / assignments feeds from that same owner-gated
+// read — no second fetch, no inferred values.
 
 function encodeSeroval(value) {
   let nextId = 0;
@@ -783,7 +787,7 @@ export async function orbitInvoke(command) {
 export const orbitFeeds = {};
 
 export async function refreshOrbitData() {
-  const fresh = await refreshOrbitFeeds(orbitInvoke);
+  const fresh = await refreshOrbitFeeds(orbitInvoke, { dashboard });
   for (const key of Object.keys(orbitFeeds)) delete orbitFeeds[key];
   Object.assign(orbitFeeds, fresh);
   window.dispatchEvent(new Event('jarvis:orbit-feeds'));
