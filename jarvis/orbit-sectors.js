@@ -116,7 +116,7 @@ export const sectors = [
     "section": "SECTION 03",
     "name": "SECTION 03 — CAPITAL & BUSINESS MATRIX",
     "shortName": "Capital & Business Matrix",
-    "subtitle": "BUSINESSES / FINANCE / PAYCHECK / GROWTH",
+    "subtitle": "BUSINESSES / FINANCE / GROWTH",
     "x": 3900,
     "icon": "chart",
     "core": "CAPITAL MATRIX · BUSINESS REVENUE CORE",
