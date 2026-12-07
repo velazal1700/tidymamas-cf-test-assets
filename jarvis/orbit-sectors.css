@@ -1,0 +1,28 @@
+/* Scoped 360 extension; existing cockpit, map, dock and gesture rules stay authored. */
+.orbit-sector-menu{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding:5px 8px;background:#031221;border-block:1px solid #235d7b;isolation:isolate}
+.orbit-sector-tab{flex:1 0 max-content;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1px solid #326887;background:#081f32;color:#c7e9fc;font:600 11px system-ui;min-height:38px;border-radius:5px}
+.orbit-sector-tab[aria-current=true]{background:#0b3959;border-color:#6be5ff;color:white;box-shadow:inset 0 0 14px #27caff55,0 0 9px #18baff66}
+.orbit-sector-tab svg,.orbit-module svg,.orbit-metric svg{color:#70dfff;flex-shrink:0}
+.orbit-sector{position:absolute;top:0;width:900px;transform-origin:top left;color:#d7f4ff;isolation:isolate;container-type:inline-size}
+.orbit-sector-shell{display:grid;gap:10px;padding:14px;border:1px solid #4ca7d8;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#075d9255,transparent 60%),linear-gradient(145deg,#06111eec,#071b2ef5),url('hud/cleveland-command.webp') center/cover;box-shadow:inset 0 0 40px #0874ae42,0 0 20px #1b9ee330;min-height:530px}
+.orbit-sector-title{text-align:center;display:grid;gap:4px;padding:10px;border:1px solid #438eb6;background:linear-gradient(90deg,#092439,#061421,#092439);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.orbit-sector-title h2{font-size:clamp(18px,4cqw,28px);margin:0;color:#e0f8ff;letter-spacing:.07em;text-transform:uppercase}
+.orbit-sector-title small,.orbit-sector-title span,.orbit-sector-footer{font:10px system-ui;letter-spacing:.1em;color:#8fc9e5}
+.orbit-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.orbit-metric{display:flex;text-align:left;align-items:center;gap:8px;min-width:0;padding:9px;background:#071e32;border:1px solid #3d9bc9;border-radius:6px;color:#ebfaff;box-shadow:inset 0 0 12px #00a8e51c}
+.orbit-metric span{display:grid;min-width:0;gap:3px}.orbit-metric small,.orbit-metric em{font:10px system-ui;overflow-wrap:anywhere;color:#9dcde4}.orbit-metric strong{font:600 clamp(17px,3cqw,24px) system-ui;overflow-wrap:anywhere}
+.orbit-sector-grid{display:grid;grid-template-columns:minmax(155px,1fr) minmax(0,2fr) minmax(150px,1fr);gap:9px;align-items:start}
+.orbit-directory,.orbit-queue,.orbit-visual{border:1px solid #2c729a;padding:8px;border-radius:9px;background:#061625e8;min-width:0}
+.orbit-directory,.orbit-queue{display:grid;gap:5px}.orbit-sector h3{font:600 11px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#a9dcf4;margin:3px 0 6px}
+.orbit-module,.orbit-queue-row{width:100%;min-width:0;display:flex;align-items:center;gap:6px;text-align:left;padding:6px;border:1px solid #285b7a;color:#d8f5ff;background:linear-gradient(135deg,#0c2e45,#071827);border-radius:4px;font:11px system-ui;min-height:33px;overflow-wrap:anywhere}
+.orbit-module:hover,.orbit-module:focus-visible,.orbit-metric:focus-visible,.orbit-sector-tab:focus-visible{border-color:#8bf0ff;outline:2px solid #66d8ff;outline-offset:1px}
+.orbit-visual{text-align:center;position:relative;background:radial-gradient(ellipse,#075d923d,transparent 70%),#061625bc}
+.orbit-hologram{position:relative;display:grid;place-items:center;min-height:160px;overflow:hidden}.orbit-hologram svg{width:100%;max-width:370px;stroke:#65dcff;fill:none;stroke-width:1.4;filter:drop-shadow(0 0 5px #0eb8ff)}
+.orbit-hologram ellipse{stroke:#42a8d6;stroke-dasharray:5 4;transform-origin:150px 155px;animation:orbit-signal 6s linear infinite}.orbit-symbol{stroke-width:2.2;fill:#0b7cb228}
+.orbit-nodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.orbit-queue p,.orbit-queue-row small,.orbit-queue-row em{font:10px system-ui;color:#a7cde2;overflow-wrap:anywhere;margin:0}.orbit-queue-row{display:grid;gap:3px}
+.orbit-sector-footer{text-align:center;padding:5px}.orbit-calculator{display:grid;gap:10px}.orbit-calculator label{display:grid;gap:5px}
+@keyframes orbit-signal{to{stroke-dashoffset:-60}}
+@container(max-width:650px){.orbit-sector-grid{grid-template-columns:1fr 1fr}.orbit-visual{grid-column:1/-1;grid-row:1}.orbit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.orbit-directory,.orbit-queue{grid-row:2}.orbit-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:380px){.orbit-sector-shell{padding:8px;gap:7px}.orbit-sector-grid{grid-template-columns:1fr}.orbit-directory,.orbit-queue{grid-row:auto}.orbit-directory{grid-template-columns:1fr 1fr}.orbit-directory h3{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.orbit-hologram ellipse{animation:none}}body.reduce .orbit-hologram ellipse,body[data-effects] .orbit-hologram ellipse{animation:none}

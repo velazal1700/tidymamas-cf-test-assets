@@ -1,6 +1,9 @@
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
-import {alerts,records,live} from './demo-data.js';
+import * as ownerData from './demo-data.js';
+import {sectors,sectorAt,orbitMenu,renderSector,moduleDetail,bindCalculator} from './orbit-sectors.js';
+const {alerts,records,live}=ownerData;
+const sectorUI=()=>({click,icon,escape});
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $('#app'), layer = $('#layer'), toast = $('#toast');
@@ -570,8 +573,10 @@ function orbitMarkup(scene) {
     click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
+    orbitMenu(click,icon)+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0">'+scene+'</div>'+
+    sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI())).join('')+
     orbitList().filter(item=>Object.hasOwn(orbitWidgets,item.type)).map(orbitCard).join('')+'</div></div></section>';
 }
 function orbitUpdateReadings() {
@@ -587,6 +592,30 @@ function orbitPosition(view) {
   const center=Math.round(midpoint/orbitSize)*orbitSize;
   cockpit.style.left=(center-cockpit.offsetWidth*.39)*scale+'px';
   cockpit.style.transform='scale('+scale+')';
+  let sectorHeight=0;
+  for(const node of view.querySelectorAll('[data-orbit-sector]')){
+    const x=Number(node.dataset.orbitX);
+    const width=Math.min(900,Math.max(320,view.clientWidth));
+    node.style.width=width+'px';
+    node.style.left=(x+Math.round((midpoint-x)/orbitSize)*orbitSize-width/2)*scale+'px';
+    node.style.transform='scale('+scale+')';
+    sectorHeight=Math.max(sectorHeight,node.offsetHeight);
+  }
+  const active=sectorAt(midpoint,orbitSize);
+  const menu=$('.orbit-sector-menu');
+  if(menu){
+    if(menu.dataset.active!==active.id){
+      menu.dataset.active=active.id;
+      const tabs=[...menu.querySelectorAll('[data-sector-tab]')];
+      const index=sectors.indexOf(active);
+      for(const tab of tabs){
+        const i=sectors.findIndex(s=>s.id===tab.dataset.sectorTab);
+        tab.style.order=String((i-index+sectors.length)%sectors.length);
+        if(tab.dataset.sectorTab===active.id)tab.setAttribute('aria-current','true');else tab.removeAttribute('aria-current');
+      }
+      menu.scrollLeft=0;
+    }
+  }
   const items=orbitList();
   for(const node of view.querySelectorAll('.orbit-widget')) {
     const item=items.find(entry=>entry.id===node.dataset.orbitId);
@@ -597,7 +626,7 @@ function orbitPosition(view) {
     node.style.transform='scale('+scale+')';
   }
   const track=$('.orbit-track',view);
-  track.style.height=Math.max(270,Math.max(cockpit.offsetHeight,...items.map(item=>item.y+135))*scale)+'px';
+  track.style.height=Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px';
   track.style.width=orbitSize*3*scale+'px';
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
@@ -831,6 +860,8 @@ function commandForm() {
 }
 function routeIntent(value) {
   const t = value.toLowerCase().trim();
+  const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+s.id||t===s.id));
+  if(sector){if(!orbitEnabled())setRoute('home');const tab=$('[data-sector-tab="'+sector.id+'"]');if(tab)tab.click();return;}
   const keys = [['social',/social|post|publish/],['week',/krista|week schedule/],['leads',/lead|prospect/],['open',/open items|tasks/],['bookings',/book|cleaning schedule/],['clients',/client|customer/],['money',/money|invoice|payment/]];
   const match = keys.find(([,re])=>re.test(t));
   if(/needs your eyes|triage|alert/.test(t)) { detail('triage'); return; }
@@ -845,7 +876,11 @@ let currentDetail = '';
 function detail(id,refresh=false) {
   const [key,sub,index] = id.split('/');
   let title = '', content = '';
-  if(key==='orbit-library') {
+  if(key==='orbit-module') {
+    const module=moduleDetail(sub,ownerData,sectorUI());
+    if(!module)return;
+    ({title,content}=module);
+  } else if(key==='orbit-library') {
     title='Widgets';
     content=orbitLibrary();
   } else if(key==='orbit-reading'&&Object.hasOwn(orbitWidgets,sub)) {
@@ -930,6 +965,7 @@ function detail(id,refresh=false) {
   if(!refresh && layer.open && currentDetail!==id) detailHistory.push(currentDetail);
   currentDetail=id;
   layer.innerHTML='<div class="detail-shell"><header class="detail-header"><div><span class="eyebrow">JARVIS 5026 / FULL VIEW</span><h2 id="detail-title">'+title+'</h2></div><div class="chips">'+(detailHistory.length?click('back','Back','mini'):'')+click('close',icon('close'),'mini close','aria-label="Close full view"')+'</div></header><div class="detail-content">'+content+'</div></div>';
+  bindCalculator(layer);
   if(!layer.open) layer.showModal();
   if(!refresh) $('.close',layer).focus();
 }
@@ -961,6 +997,18 @@ document.addEventListener('click',async e=>{
   const arg=args.join(':');
   if(kind!=='voice') detent();
   switch(kind) {
+    case 'orbit-sector': {
+      const sector=sectors.find(s=>s.id===arg),view=$('.orbit-view');
+      if(sector&&view){
+        if(layer.open)layer.close();
+        const scale=orbitZoom(),mid=(view.scrollLeft+view.clientWidth/2)/scale;
+        const target=sector.x+Math.round((mid-sector.x)/orbitSize)*orbitSize;
+        orbitViews[state.ws]=sector.x;
+        view.scrollLeft=target*scale-view.clientWidth/2;
+        orbitPosition(view);
+      }
+      break;
+    }
     case 'orbit-zoom': {
       const view=$('.orbit-view');
       if(view) setOrbitZoom(view,Math.round((orbitZoom()+(arg==='out'?-.15:.15))*100)/100);

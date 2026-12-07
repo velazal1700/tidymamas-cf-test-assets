@@ -1,0 +1,83 @@
+// JARVIS authenticated orbit extension. No network calls, demo records or credentials.
+export const sectors = [
+  {id:'front', name:'City / Core', x:0, icon:'command'},
+  {id:'operations', name:'Operations Spine', x:1200, icon:'route', core:'Mission route', modules:['command','missions','tasks','factory','production','resources','logistics','routes','assignments','performance','playbook','operations-settings'], featured:['command','tasks','factory','missions'], metrics:['missions','tasks','factory','routes']},
+  {id:'human', name:'Human Command Deck', x:2100, icon:'users', core:'Human command core', modules:['workforce','approvals','automations','social','assignments','hiring','policy','escalations','collaboration','reviews','availability','publishing'], featured:['workforce','approvals','automations','social','collaboration','hiring'], metrics:['workforce','automations','approvals','social']},
+  {id:'nexus', name:'NEXUS', x:3000, icon:'activity', core:'Neural intelligence core', modules:['neural','agents','muse','simulator','memory','twins','missions','sentinel','evolution','council','connectors','radar'], featured:['agents','muse','simulator','memory','twins','missions','sentinel','evolution','council','connectors','radar'], metrics:['agents','missions','approvals','sentinel']},
+  {id:'capital', name:'Capital & Business Matrix', x:3900, icon:'chart', core:'Capital matrix', modules:['businesses','revenue','capital-flow','payroll','expansion','margin','forecast','accounts','subscriptions','payouts','growth','tax'], featured:['businesses','revenue','payroll','forecast','expansion','capital-flow'], metrics:['revenue','forecast','accounts','payroll']},
+  {id:'life', name:'Life Support Wing', x:4800, icon:'heart', core:'Life support core', modules:['family','vehicles','pets','work','calculator','home-tasks','maintenance','notes','supplies','routines','agenda','utilities'], featured:['family','vehicles','pets','work','calculator','home-tasks'], metrics:['family','vehicles','pets','work']}
+];
+const definitions = {
+  command:['Command Center','terminal','detail:command'], missions:['Autonomous Mission Control','target'], tasks:['Task Grid','inbox'], factory:['Factory Operations','layers'], production:['Production Pipeline','layers'], resources:['Resource Management','sliders'], logistics:['Operations Logistics','route'], routes:['Route & Deployment','route','detail:routes'], assignments:['Team Assignments','users'], performance:['Performance Analytics','chart'], playbook:['Automation Playbook','layers'], 'operations-settings':['Operations Settings','settings','ws:settings'],
+  workforce:['Workforce Command','users'], approvals:['Approval Center','inbox'], automations:['Automation Lattice','settings'], social:['Social Broadcast','share'], hiring:['Hiring Pipeline','users'], policy:['Policy Queue','inbox'], escalations:['Escalations','eye','detail:business/open'], collaboration:['Collaboration Flow','link'], reviews:['Performance Reviews','chart'], availability:['Crew Availability','calendar','detail:business/week'], publishing:['Social Scheduling','calendar','detail:business/social'],
+  neural:['Neural Intelligence Core','activity'], agents:['AI Agent Universe','users'], muse:['Muse Intelligence Bridge','link'], simulator:['Future Simulator','chart','detail:forecast'], memory:['Infinite Memory Vault','layers'], twins:['Business Digital Twins','briefcase','biz:overview'], sentinel:['Sentinel Defense System','eye'], evolution:['Evolution Reactor','settings'], council:['AI Council Chamber','users'], connectors:['Universal Connector Gateway','link'], radar:['Opportunity Radar','target'],
+  businesses:['Business Matrix','briefcase','biz:overview'], revenue:['Revenue Towers','chart','detail:business/money'], 'capital-flow':['Capital Flow','chart','detail:business/money'], payroll:['Payroll Core','users'], expansion:['Expansion Index','target'], margin:['Margin Analyzer','chart'], forecast:['Cash Forecast','chart','detail:forecast'], accounts:['Outstanding Accounts','inbox','detail:business/money'], subscriptions:['Subscription Health','clock'], payouts:['Payout Routing','chart'], growth:['Growth Signals','activity','detail:business/leads'], tax:['Tax Readiness','inbox'],
+  family:['Family Calendar','calendar'], vehicles:['Vehicle Bay','route'], pets:['Pet Habitat','heart'], work:['Work Planner','briefcase'], calculator:['Calculator Core','sliders'], 'home-tasks':['Home Tasks','inbox'], maintenance:['Maintenance Alerts','settings'], notes:['Shared Notes','terminal'], supplies:['Supply Levels','layers'], routines:['Routine Engine','clock'], agenda:['Daily Agenda','calendar'], utilities:['Support Utilities','settings']
+};
+const num=(v)=>typeof v==='number'&&Number.isFinite(v)?v:null;
+const usd=v=>v===null?'—':v.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const count=v=>v===null?'—':v.toLocaleString('en-US');
+const clean=(v)=>typeof v==='string'?v.slice(0,500):'';
+const real=(value,label,unit='count',rows=[])=>({state:'connected',value:num(value),label,unit,rows,source:'Owner dashboard · TidyMamas'});
+const row=(title,detail,status='')=>({title,detail,status});
+const known=(live,records)=>({
+  routes:real(live.todayCount,'Scheduled cleans today','count',(records.bookings||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
+  availability:real(null,'Recorded schedule rows','count',(records.week||[]).map(r=>row(r[1],r[0]+' · '+r[2],r[3]))),
+  escalations:real(live.openCount,'Owner attention items','count',(records.open||[]).map(r=>row(r[1],r[2],r[3]))),
+  revenue:real(live.monthCollected,'Collected this month','USD'),
+  'capital-flow':real(live.todayCollected,'Collected today','USD'),
+  forecast:real(live.next7Booked,'Booked next seven days','USD'),
+  simulator:real(live.next7Booked,'Recorded booked outlook · not an AI prediction','USD'),
+  accounts:real(live.owed,'Outstanding completed cleans','USD'),
+  growth:real(live.leadsTotal,'Recorded leads','count'),
+  twins:real(live.todayCount,'TidyMamas cleans today','count'),
+  businesses:real(null,'TidyMamas owner workspace','count',[row('TidyMamas','Owner dashboard','Connected')])
+});
+const states=new Set(['connected','setup_required','unavailable','reauthenticate','rejected']);
+export function getFeed(id,owner){
+  const base=known(owner.live,owner.records)[id];
+  if(base)return base;
+  const feed=owner.orbitFeeds?.[id];
+  if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Connector not linked',source:'Muse connection required'};
+  if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:feed.state.replaceAll('_',' '),source:'Owner-gated connector'};
+  return {state:'connected',value:num(feed.value),unit:feed.unit==='USD'?'USD':feed.unit==='percent'?'percent':'count',label:clean(feed.label)||'Recorded value',source:clean(feed.source)||'Owner-gated connector',rows:Array.isArray(feed.rows)?feed.rows.slice(0,50).filter(r=>r&&typeof r.title==='string').map(r=>row(clean(r.title),clean(r.detail),clean(r.status))):[],observedAt:clean(feed.observedAt)};
+}
+function reading(feed){
+  if(feed.state!=='connected'||feed.value===null)return '—';
+  return feed.unit==='USD'?usd(feed.value):feed.unit==='percent'?count(feed.value)+'%':count(feed.value);
+}
+export function sectorAt(world,size=6000){
+  return sectors.reduce((best,s)=>{
+    const distance=x=>Math.abs(((world-x+size/2)%size+size)%size-size/2);
+    return distance(s.x)<distance(best.x)?s:best;
+  },sectors[0]);
+}
+export function orbitMenu(click,icon){
+  return '<nav class="orbit-sector-menu" aria-label="360 degree sections">'+sectors.map(s=>click('orbit-sector:'+s.id,icon(s.icon,16)+'<span>'+s.name+'</span>','orbit-sector-tab','data-sector-tab="'+s.id+'"')).join('')+'</nav>';
+}
+const art={
+  operations:'<path d="M20 100H80L110 55H180L210 100H280M80 100L110 145H180L210 100"/><circle cx="80" cy="100" r="10"/><circle cx="150" cy="55" r="10"/><circle cx="150" cy="145" r="10"/><circle cx="220" cy="100" r="10"/>',
+  human:'<circle cx="150" cy="62" r="24"/><path d="M100 155V125Q100 90 150 90T200 125V155M55 105V83Q55 65 80 65M245 105V83Q245 65 220 65"/><circle cx="75" cy="42" r="15"/><circle cx="225" cy="42" r="15"/>',
+  nexus:'<path d="M150 155V52Q138 19 112 36Q85 20 68 53Q38 60 45 92Q29 120 58 137Q82 158 104 139Q127 169 150 155Q173 169 196 139Q218 158 242 137Q271 120 255 92Q262 60 232 53Q215 20 188 36Q162 19 150 52M75 70L115 110 150 80 185 110 225 70M104 139L115 110 88 48M196 139L185 110 212 48"/><circle cx="115" cy="110" r="5"/><circle cx="185" cy="110" r="5"/>',
+  capital:'<path d="M45 155V80H92V155M108 155V42H191V155M207 155V99H255V155M25 155H275M125 60H174M125 80H174M125 100H174M125 120H174M60 100H78M60 120H78M222 115H240M222 135H240"/>',
+  life:'<path d="M60 100L150 24 240 100M78 88V155H222V88M130 155V112H170V155M95 100H120V126H95ZM180 100H205V126H180Z"/>'
+};
+function metric(id,owner,click,icon,escape){
+  const f=getFeed(id,owner),d=definitions[id];
+  return click('detail:orbit-module/'+id,icon(d[1],20)+'<span><small>'+escape(d[0])+'</small><strong>'+escape(reading(f))+'</strong><em>'+escape(f.label)+'</em></span>','orbit-metric');
+}
+export function renderSector(s,owner,ui){
+  const {click,icon,escape}=ui;
+  const button=id=>click('detail:orbit-module/'+id,icon(definitions[id][1],17)+'<span>'+escape(definitions[id][0])+'</span>','orbit-module');
+  const attention=s.metrics.flatMap(id=>getFeed(id,owner).rows.map(r=>({id,...r}))).slice(0,5);
+  return '<section class="orbit-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="orbit-sector-shell"><header class="orbit-sector-title"><small>J.A.R.V.I.S. / PRIVATE COMMAND NETWORK</small><h2>'+escape(s.name)+'</h2><span>'+Math.round(s.x/6000*360)+'° · '+(s.id==='nexus'?'REVERSE SIDE':'ORBIT SECTION')+'</span></header><div class="orbit-metrics">'+s.metrics.map(id=>metric(id,owner,click,icon,escape)).join('')+'</div><div class="orbit-sector-grid"><aside class="orbit-directory"><h3>System directory</h3>'+s.modules.map(button).join('')+'</aside><div class="orbit-visual"><div class="orbit-hologram"><svg viewBox="0 0 300 200" aria-hidden="true"><ellipse cx="150" cy="155" rx="143" ry="40"/><ellipse cx="150" cy="155" rx="108" ry="26"/><g class="orbit-symbol">'+art[s.id]+'</g></svg></div><h3>'+escape(s.core)+'</h3><div class="orbit-nodes">'+s.featured.map(button).join('')+'</div></div><aside class="orbit-queue"><h3>Recorded activity</h3>'+(attention.length?attention.map(r=>click('detail:orbit-module/'+r.id,'<strong>'+escape(r.title)+'</strong><small>'+escape(r.detail)+'</small><em>'+escape(r.status)+'</em>','orbit-queue-row')).join(''):'<p>No activity supplied by connected sources.</p>')+'<h3>Source coverage</h3>'+s.metrics.map(id=>'<p>'+escape(definitions[id][0])+': '+escape(getFeed(id,owner).state.replaceAll('_',' '))+'</p>').join('')+'</aside></div><footer class="orbit-sector-footer">Owner-gated data · Unconnected values are not estimated</footer></div></section>';
+}
+export function moduleDetail(id,owner,ui){
+  const d=definitions[id];if(!d)return null;
+  const {click,escape}=ui,f=getFeed(id,owner);
+  return {title:d[0],content:'<div class="glass upgrade-panel"><p>'+escape(f.source)+'</p><h3>'+escape(reading(f))+'</h3><p>'+escape(f.label)+'</p>'+(f.observedAt?'<small>Observed '+escape(f.observedAt)+'</small>':'')+(f.state==='connected'?(f.rows.length?f.rows.map(r=>'<article class="expanded-row"><div><strong>'+escape(r.title)+'</strong><p>'+escape(r.detail)+'</p><small>'+escape(r.status)+'</small></div></article>').join(''):'<p>No additional records supplied.</p>'):'<p>Data is not available from the secure connector. No operation has been performed.</p>')+(d[2]?click(d[2],'Open existing workspace','primary'):'')+(id==='calculator'?'<form class="orbit-calculator"><label>First number<input name="a" type="number" step="any" required></label><label>Operation<select name="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Second number<input name="b" type="number" step="any" required></label><button type="submit">Calculate</button><output aria-live="polite"></output></form>':'')+'</div>'};
+}
+export function bindCalculator(root){
+  const f=root.querySelector('.orbit-calculator');if(!f)return;
+  f.addEventListener('submit',event=>{event.preventDefault();const d=new FormData(f),a=Number(d.get('a')),b=Number(d.get('b')),op=d.get('op');const v=op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:b===0?NaN:a/b;f.querySelector('output').textContent=Number.isFinite(v)?String(v):'Invalid calculation';});
+}
