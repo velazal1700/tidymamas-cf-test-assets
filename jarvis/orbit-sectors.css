@@ -70,3 +70,43 @@
 @container(max-width:400px){.orbit-sector-shell{padding:8px;gap:7px}.orbit-sector-grid{grid-template-columns:1fr}.orbit-directory,.orbit-queue{grid-row:auto}.orbit-directory{grid-template-columns:1fr 1fr}.orbit-directory h3{grid-column:1/-1}.orbit-subtab,.orbit-node-chip,.orbit-module{min-height:44px}}
 body.reduce .orbit-glow-layer,body[data-effects] .orbit-glow-layer,.orbit-system-no-fx .orbit-glow-layer{filter:none;opacity:0}
 @media(prefers-reduced-motion:reduce){.orbit-glow-layer{filter:none;opacity:0}}
+
+/* Alex's 7800px orbit spacing and full mini-desktop width. */
+.orbit-view {
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.orbit-track {
+  width: 23400px;
+  padding-bottom: 96px;
+}
+/* Center the original cockpit within its own slot; its contents remain unchanged. */
+.orbit-cockpit {
+  width: clamp(1240px, 100vw, 1300px);
+}
+.orbit-sector.md-desktop-sector {
+  width: 1180px !important;
+}
+.orbit-sector.md-desktop-sector,
+.orbit-sector.md-desktop-sector * {
+  touch-action: pan-x pan-y;
+}
+.orbit-bottom-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-align: left;
+  padding: 7px 0;
+}
+.orbit-bottom-header strong { color: #d7f4ff; }
+.orbit-bottom-header small { color: #8fc9e5; }
+.orbit-bottom-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(145px,1fr));
+  gap: 6px;
+}
+.orbit-sector-footer p { margin: 8px 0 0; }

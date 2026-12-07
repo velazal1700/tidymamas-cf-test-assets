@@ -512,7 +512,7 @@ function toggleDockVoice() {
   });
 }
 
-const orbitSize=6000;
+const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
 const orbitZooms={};
@@ -583,12 +583,12 @@ function orbitPosition(view) {
   const midpoint=(view.scrollLeft+view.clientWidth/2)/scale;
   const cockpit=$('.orbit-cockpit',view);
   const center=Math.round(midpoint/orbitSize)*orbitSize;
-  cockpit.style.left=(center-cockpit.offsetWidth*.39)*scale+'px';
+  cockpit.style.left=(center-cockpit.offsetWidth/2)*scale+'px';
   cockpit.style.transform='scale('+scale+')';
   let sectorHeight=0;
   for(const node of view.querySelectorAll('[data-orbit-sector]')){
     const x=Number(node.dataset.orbitX);
-    const width=Math.min(900,Math.max(320,view.clientWidth));
+    const width=node.classList.contains('md-desktop-sector')?1180:Math.min(900,Math.max(320,view.clientWidth));
     node.style.width=width+'px';
     node.style.left=(x+Math.round((midpoint-x)/orbitSize)*orbitSize-width/2)*scale+'px';
     node.style.transform='scale('+scale+')';
@@ -624,7 +624,7 @@ function orbitPosition(view) {
     node.style.transform='scale('+scale+')';
   }
   const track=$('.orbit-track',view);
-  track.style.height=Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px';
+  track.style.height='calc('+Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px + 96px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
@@ -890,7 +890,7 @@ function commandForm() {
 }
 function routeIntent(value) {
   const t = value.toLowerCase().trim();
-  const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+s.id||t===s.id));
+  const sector=sectors.find(s=>s.id!=='front'&&(t==='open '+s.name.toLowerCase()||t==='open '+(s.shortName||s.name).toLowerCase()||t==='open '+s.id||t===s.id));
   if(sector){if(!orbitEnabled())setRoute('home');const tab=$('[data-sector-tab="'+sector.id+'"]');if(tab)tab.click();return;}
   const keys = [['social',/social|post|publish/],['week',/krista|week schedule/],['leads',/lead|prospect/],['open',/open items|tasks/],['bookings',/book|cleaning schedule/],['clients',/client|customer/],['money',/money|invoice|payment/]];
   const match = keys.find(([,re])=>re.test(t));

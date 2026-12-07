@@ -1,11 +1,291 @@
 // JARVIS authenticated orbit extension. No network calls, demo records or credentials.
 export const sectors = [
-  {id:'front', name:'City / Core', x:0, icon:'command'},
-  {id:'operations', section:"SECTION 01", subtitle:"COMMAND / FACTORY / TASKS / MISSIONS", name:'Operations Spine', x:1200, icon:'route', core:"MISSION ROUTE · OPERATIONS RAIL", modules:['command','missions','tasks','factory','production','resources','logistics','routes','assignments','performance','playbook','operations-settings'], featured:['command','tasks','factory','missions'], metrics:['missions','tasks','factory','routes']},
-  {id:'human', section:"SECTION 02", subtitle:"WORKFORCE / APPROVALS / AUTOMATIONS / SOCIAL", name:'Human Command Deck', x:2100, icon:'users', core:"HUMAN COMMAND CORE", modules:['workforce','approvals','automations','social','assignments','hiring','policy','escalations','collaboration','reviews','availability','publishing'], featured:['workforce','approvals','automations','social','collaboration','hiring'], metrics:['workforce','automations','approvals','social']},
-  {id:'nexus', section:"REVERSE SIDE", subtitle:"AUTONOMOUS INTELLIGENCE COMMAND CENTER", name:'NEXUS', x:3000, icon:'activity', core:"NEURAL INTELLIGENCE CORE", modules:['neural','agents','muse','simulator','memory','twins','missions','sentinel','evolution','council','connectors','radar'], featured:['agents','muse','simulator','memory','twins','missions','sentinel','evolution','council','connectors','radar'], metrics:['agents','missions','approvals','sentinel']},
-  {id:'capital', section:"SECTION 03", subtitle:"BUSINESSES / FINANCE / PAYCHECK / GROWTH", name:'Capital & Business Matrix', x:3900, icon:'chart', core:"CAPITAL MATRIX · BUSINESS REVENUE CORE", modules:['businesses','revenue','capital-flow','payroll','expansion','margin','forecast','accounts','subscriptions','payouts','growth','tax'], featured:['businesses','revenue','payroll','forecast','expansion','capital-flow'], metrics:['revenue','forecast','accounts','payroll']},
-  {id:'life', section:"SECTION 04", subtitle:"FAMILY / VEHICLES / PETS / WORK / CALCULATOR", name:'Life Support Wing', x:4800, icon:'heart', core:"LIFE SUPPORT CORE · 24H RING", modules:['family','vehicles','pets','work','calculator','home-tasks','maintenance','notes','supplies','routines','agenda','utilities'], featured:['family','vehicles','pets','work','calculator','home-tasks'], metrics:['family','vehicles','pets','work']}
+  {
+    "id": "front",
+    "name": "City / Core",
+    "x": 0,
+    "icon": "command"
+  },
+  {
+    "id": "operations",
+    "section": "SECTION 01",
+    "name": "SECTION 01 — OPERATIONS SPINE",
+    "shortName": "Operations Spine",
+    "subtitle": "COMMAND / FACTORY / TASKS / MISSIONS",
+    "x": 1300,
+    "icon": "route",
+    "core": "MISSION ROUTE · OPERATIONS RAIL",
+    "tabs": [
+      "Overview",
+      "Missions",
+      "Tasks",
+      "Factory"
+    ],
+    "cta": "+ Create New Mission Record »",
+    "actionMode": "mission",
+    "footerTitle": "OPERATIONS PERFORMANCE",
+    "footerSub": "REAL-TIME · CROSS-DOMAIN · SECTION 01",
+    "modules": [
+      "command",
+      "missions",
+      "tasks",
+      "factory",
+      "production",
+      "resources",
+      "logistics",
+      "routes",
+      "assignments",
+      "performance",
+      "playbook",
+      "operations-settings"
+    ],
+    "featured": [
+      "command",
+      "tasks",
+      "factory",
+      "missions"
+    ],
+    "metrics": [
+      "missions",
+      "factory",
+      "tasks",
+      "routes"
+    ],
+    "bottomStats": [
+      "command",
+      "factory",
+      "tasks",
+      "missions",
+      "routes"
+    ]
+  },
+  {
+    "id": "human",
+    "section": "SECTION 02",
+    "name": "SECTION 02 — HUMAN COMMAND DECK",
+    "shortName": "Human Command Deck",
+    "subtitle": "WORKFORCE / APPROVALS / AUTOMATIONS / SOCIAL",
+    "x": 2600,
+    "icon": "users",
+    "core": "HUMAN COMMAND CORE",
+    "tabs": [
+      "Queue",
+      "Approvals",
+      "Agents",
+      "Automations"
+    ],
+    "cta": "+ Create Workforce Task »",
+    "actionMode": "task",
+    "footerTitle": "HUMAN OPERATIONS OVERVIEW",
+    "footerSub": "WORKFORCE · APPROVALS · AUTOMATIONS · SOCIAL",
+    "modules": [
+      "workforce",
+      "approvals",
+      "automations",
+      "social",
+      "assignments",
+      "hiring",
+      "policy",
+      "escalations",
+      "collaboration",
+      "reviews",
+      "availability",
+      "publishing"
+    ],
+    "featured": [
+      "workforce",
+      "hiring",
+      "collaboration",
+      "approvals",
+      "automations",
+      "social"
+    ],
+    "metrics": [
+      "workforce",
+      "automations",
+      "approvals",
+      "social"
+    ],
+    "bottomStats": [
+      "agents",
+      "workforce",
+      "automations",
+      "approvals",
+      "social",
+      "collaboration"
+    ]
+  },
+  {
+    "id": "capital",
+    "section": "SECTION 03",
+    "name": "SECTION 03 — CAPITAL & BUSINESS MATRIX",
+    "shortName": "Capital & Business Matrix",
+    "subtitle": "BUSINESSES / FINANCE / PAYCHECK / GROWTH",
+    "x": 3900,
+    "icon": "chart",
+    "core": "CAPITAL MATRIX · BUSINESS REVENUE CORE",
+    "tabs": [
+      "Revenue",
+      "Payroll",
+      "Businesses",
+      "Forecast"
+    ],
+    "cta": "+ Create Financial Task »",
+    "actionMode": "task",
+    "footerTitle": "CAPITAL & BUSINESS PERFORMANCE",
+    "footerSub": "REAL-TIME · MULTI-BUSINESS · FINANCIAL INTEL",
+    "modules": [
+      "businesses",
+      "revenue",
+      "capital-flow",
+      "payroll",
+      "expansion",
+      "margin",
+      "forecast",
+      "accounts",
+      "subscriptions",
+      "payouts",
+      "growth",
+      "tax"
+    ],
+    "featured": [
+      "revenue",
+      "capital-flow",
+      "businesses",
+      "payroll",
+      "expansion",
+      "forecast"
+    ],
+    "metrics": [
+      "businesses",
+      "revenue",
+      "payroll",
+      "capital-flow"
+    ],
+    "bottomStats": [
+      "businesses",
+      "revenue",
+      "payroll",
+      "accounts",
+      "growth",
+      "forecast"
+    ]
+  },
+  {
+    "id": "life",
+    "section": "SECTION 04",
+    "name": "SECTION 04 — LIFE SUPPORT WING",
+    "shortName": "Life Support Wing",
+    "subtitle": "FAMILY / VEHICLES / PETS / WORK / CALCULATOR",
+    "x": 5200,
+    "icon": "heart",
+    "core": "LIFE SUPPORT CORE · 24H RING",
+    "tabs": [
+      "Schedule",
+      "Vehicles",
+      "Pets",
+      "Tasks"
+    ],
+    "cta": "+ Add Household Task »",
+    "actionMode": "task",
+    "footerTitle": "LIFE SUPPORT OPERATIONS",
+    "footerSub": "REAL-TIME · FAMILY · FLEET · PETS · WORK · HOME",
+    "modules": [
+      "family",
+      "vehicles",
+      "pets",
+      "work",
+      "calculator",
+      "home-tasks",
+      "maintenance",
+      "notes",
+      "supplies",
+      "routines",
+      "agenda",
+      "utilities"
+    ],
+    "featured": [
+      "family",
+      "vehicles",
+      "home-tasks",
+      "work",
+      "pets",
+      "calculator"
+    ],
+    "metrics": [
+      "family",
+      "vehicles",
+      "pets",
+      "work"
+    ],
+    "bottomStats": [
+      "family",
+      "vehicles",
+      "pets",
+      "work",
+      "utilities",
+      "calculator"
+    ]
+  },
+  {
+    "id": "nexus",
+    "section": "REVERSE SIDE",
+    "name": "AUTONOMOUS INTELLIGENCE COMMAND CENTER",
+    "shortName": "NEXUS",
+    "subtitle": "NEXUS / ORBIT ROOM REVERSE SIDE",
+    "x": 6500,
+    "icon": "activity",
+    "core": "NEURAL INTELLIGENCE CORE",
+    "tabs": [
+      "Mission Queue",
+      "Approvals",
+      "Agents",
+      "Instruments"
+    ],
+    "cta": "+ Message Muse · Mission Request »",
+    "actionMode": "muse",
+    "footerTitle": "INTELLIGENCE OPERATIONS",
+    "footerSub": "INTELLIGENCE · MISSIONS · OWNER-GATED CONTROL",
+    "modules": [
+      "neural",
+      "agents",
+      "muse",
+      "simulator",
+      "memory",
+      "twins",
+      "missions",
+      "sentinel",
+      "evolution",
+      "council",
+      "connectors",
+      "radar"
+    ],
+    "featured": [
+      "evolution",
+      "council",
+      "connectors",
+      "radar",
+      "agents",
+      "muse",
+      "simulator",
+      "memory",
+      "twins",
+      "sentinel"
+    ],
+    "metrics": [
+      "agents",
+      "missions",
+      "approvals",
+      "sentinel"
+    ],
+    "bottomStats": [
+      "agents",
+      "automations",
+      "approvals",
+      "connectors",
+      "sentinel"
+    ]
+  }
 ];
 export const definitions = {
   'today-completed':['Completed cleans','calendar','detail:business/bookings'], 'today-upcoming':['Upcoming cleans','calendar','detail:routes'], 'active-clients':['Active clients','users','detail:business/clients'], 'quoted-leads':['Quoted leads','target','detail:business/leads'], 'booked-today':['Booked revenue today','chart','detail:business/money'], 'forecast14':['Booked next 14 days','chart','detail:forecast'], 'open-invoices':['Outstanding clean count','inbox','detail:business/money'], 'personal-finance':['Recorded personal balance','chart'], 'bills':['Upcoming recorded bills','calendar'], 'high-tasks':['High-priority open tasks','inbox'], 'work-log':['Work log records','briefcase'], 'pet-readings':['Pet habitat readings','activity'], 'core-activity':['Core activity','activity'], 'agent-tools':['Agent tool roster','layers'],
@@ -56,14 +336,14 @@ function reading(feed){
   if(feed.state!=='connected'||feed.value===null)return '—';
   return feed.unit==='USD'?usd(feed.value):feed.unit==='percent'?count(feed.value)+'%':count(feed.value);
 }
-export function sectorAt(world,size=6000){
+export function sectorAt(world,size=7800){
   return sectors.reduce((best,s)=>{
     const distance=x=>Math.abs(((world-x+size/2)%size+size)%size-size/2);
     return distance(s.x)<distance(best.x)?s:best;
   },sectors[0]);
 }
 export function orbitMenu(click,icon){
-  return '<nav class="orbit-sector-menu" aria-label="360 degree sections">'+sectors.map(s=>click('orbit-sector:'+s.id,icon(s.icon,16)+'<span>'+s.name+'</span>','orbit-sector-tab','data-sector-tab="'+s.id+'"')).join('')+'</nav>';
+  return '<nav class="orbit-sector-menu" aria-label="360 degree sections">'+sectors.map(s=>click('orbit-sector:'+s.id,icon(s.icon,16)+'<span>'+(s.shortName||s.name)+'</span>','orbit-sector-tab','data-sector-tab="'+s.id+'"')).join('')+'</nav>';
 }
 const art={
   operations:'<path d="M20 100H80L110 55H180L210 100H280M80 100L110 145H180L210 100"/><circle cx="80" cy="100" r="10"/><circle cx="150" cy="55" r="10"/><circle cx="150" cy="145" r="10"/><circle cx="220" cy="100" r="10"/>',
@@ -117,8 +397,8 @@ function controlQueue(s,owner,ui){
   const {click,escape}=ui,tabs=[...(tabSets[s.id]||[]),['Diagnostics',s.modules]],selected=Math.min(selectedTabs.get(s.id)||0,tabs.length-1);
   const buttons=tabs.map(([label],i)=>'<button type="button" class="orbit-subtab" data-orbit-tab="'+i+'" aria-pressed="'+(selected===i)+'">'+escape(label)+'</button>').join('');
   const panels=tabs.map(([label,ids],i)=>'<div class="orbit-tab-panel" data-orbit-panel="'+i+'" aria-label="'+escape(label)+'"'+(selected===i?'':' hidden')+'>'+(label==='Diagnostics'?'<div class="orbit-diagnostics">'+ids.map(id=>sourceRow(id,owner,ui)).join('')+'</div>':queuePanel(ids,owner,ui))+'</div>').join('');
-  const action=s.id==='operations'?'mission':s.id==='nexus'?'muse':'task';
-  const actionLabel=action==='mission'?'+ Create mission record':action==='muse'?'+ Message Muse Bridge':'+ Create sector task';
+  const action=s.actionMode;
+  const actionLabel=s.cta;
   return '<aside class="orbit-queue"><h3>Control &amp; queue</h3><div class="orbit-subtabs" role="group" aria-label="Queue filters">'+buttons+'</div>'+panels+
     click('detail:orbit-system/'+s.id+'/'+action,actionLabel,'orbit-cta')+
     '</aside>';
@@ -151,13 +431,13 @@ export function renderSector(s,owner,ui,extra=''){
   };
   const rings='<ellipse cx="150" cy="155" rx="143" ry="40"/><ellipse cx="150" cy="155" rx="108" ry="26"/><ellipse cx="150" cy="155" rx="73" ry="16"/>';
   const graphic='<div class="orbit-hologram"><svg viewBox="0 0 300 200" aria-hidden="true"><g class="orbit-glow-layer" filter="url(#jarvis-bloom)">'+rings+'<g class="orbit-symbol">'+art[s.id]+'</g></g><g class="orbit-crisp-layer">'+rings+'<g class="orbit-symbol">'+art[s.id]+'</g></g></svg></div>';
-  return '<section class="orbit-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="orbit-sector-shell">'+
-    '<header class="orbit-sector-title"><div class="orbit-sector-meta"><span>J.A.R.V.I.S. // TIDYMAMAS CLEVELAND NODE</span><span>'+escape(s.section)+' · '+Math.round(s.x/6000*360)+'°</span></div><h2>'+escape(s.name)+'</h2><small>'+escape(s.subtitle)+'</small></header>'+
+  return '<section class="orbit-sector md-desktop-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="orbit-sector-shell">'+
+    '<header class="orbit-sector-title"><div class="orbit-sector-meta"><span>J.A.R.V.I.S. // TIDYMAMAS CLEVELAND NODE</span><span>'+escape(s.section)+' · '+Math.round(s.x/7800*360)+'°</span></div><h2>'+escape(s.name)+'</h2><small>'+escape(s.subtitle)+'</small></header>'+
     '<div class="orbit-metrics">'+s.metrics.map(id=>metric(id,owner,click,icon,escape)).join('')+'</div>'+
     '<div class="orbit-sector-grid"><aside class="orbit-directory"><h3>System directory <small>'+connected+'/'+s.modules.length+'</small></h3>'+s.modules.map(button).join('')+'</aside>'+
     '<div class="orbit-visual"><div class="orbit-stage-header"><span>'+escape(s.core)+'</span><span class="orbit-live-badge" data-ready="'+(connected>0)+'">'+connected+'/'+s.modules.length+' SOURCES</span></div>'+graphic+'<div class="orbit-nodes">'+s.featured.map(node).join('')+'</div></div>'+
     controlQueue(s,owner,ui)+'</div>'+
-    '<footer class="orbit-sector-footer">Owner-gated readings · Missing values remain unestimated (—)</footer>'+extra+'</div></section>';
+    '<footer class="orbit-sector-footer"><div class="orbit-bottom-header"><strong>'+escape(s.footerTitle)+'</strong><small>'+escape(s.footerSub)+'</small></div><div class="orbit-bottom-stats">'+s.bottomStats.map(id=>metric(id,owner,click,icon,escape)).join('')+'</div><p>Owner-gated readings · Missing values remain unestimated (—)</p></footer>'+extra+'</div></section>';
 }
 export function moduleDetail(id,owner,ui){
   const d=definitions[id];if(!d)return null;
