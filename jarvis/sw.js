@@ -1,9 +1,9 @@
 const base = new URL('.', self.location.href);
 const cachePrefix = 'jarvis-demo:' + base.pathname + ':';
-const cacheName = cachePrefix + 'v39-specialized-audit';
+const cacheName = cachePrefix + 'v40-activation-center';
 const entry = new URL('index.html', base).href;
 const assets = [
-  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css', 'orbit-theme.css', 'core-desktop.css', 'core-desktop.js', 'orbit-station.css', 'orbit-owner-bridge.js', 'orbit-workbench.js', 'orbit-specialized.js', 'orbit-instruments.js', 'orbit-workbench.css',
+  '.', 'index.html', 'style.css', 'scenes.css', 'app.js', 'data.js', 'demo-data.js', 'scenes.js', 'orbit-sectors.js', 'orbit-sectors.css', 'orbit-bridge-feeds.js', 'orbit-system.js', 'orbit-system.css', 'orbit-theme.css', 'core-desktop.css', 'core-desktop.js', 'orbit-station.css', 'orbit-owner-bridge.js', 'orbit-workbench.js', 'orbit-specialized.js', 'orbit-activation.js', 'orbit-instruments.js', 'orbit-workbench.css',
   '../brand/tidymamas-logo.png', 'hud/cleveland-atlas-reference.webp', 'hud/orbit-command-station.webp', 'hud/cleveland-command.webp', 'hud/cleveland-business.webp', 'hud/cleveland-aerial-background.webp',
   ...['operations','human','capital','life','nexus','terrain'].map(name => 'hud/orbit-' + name + '.webp'),
   ...['j', 'b'].flatMap(group => [1, 2, 3, 4, 5].map(index => 'hud/' + group + index + '.webp'))

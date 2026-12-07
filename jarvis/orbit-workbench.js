@@ -18,6 +18,7 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
   const field=v=>typeof v==='string'?v:'';
   const safeId=v=>typeof v==='string'&&/^[\w-]{1,80}$/.test(v);
   function observe(){
+    if(owner.ownerLocked?.())return;
     for(const id of Object.keys(definitions)){
       const f=read(id),arr=history.get(id)||[],last=arr[0];
       if(!last||last.state!==f.state||last.value!==f.value||last.observedAt!==f.observedAt){
@@ -65,18 +66,19 @@ export function createWorkbenches({owner,definitions,sectors,getFeed,ui,open,not
     const res=unwrapOrbitResult(await owner.orbitInvoke({operation:taskIds.has(id)?'tasks.list':'entries.list',input}));
     const arr=taskIds.has(id)?res.data?.tasks:res.data?.entries;
     if(res.state!=='connected'||!Array.isArray(arr))throw Error('Owner record source unavailable.');
+    if(owner.ownerLocked?.())throw Error('Session closed');
     p.records=arr.filter(r=>r&&safeId(r.id)&&typeof r.title==='string'&&(taskIds.has(id)?(!scope(id)||r.business===scope(id)):r.kind===kinds[id]));
     if(id==='agenda')p.records=p.records.filter(r=>!!r.due_date);
     p.loadedAt=res.observedAt||new Date().toISOString();p.page=0;
     if(!p.records.some(r=>r.status===p.status))p.status='';
   }catch{p.error='Unable to load verified owner records.';}}
-  async function action(kind,arg){const [id,val]=arg.split('/');if(!definitions[id])return;const p=page(id);if(busy)return;
+  async function action(kind,arg){const [id,val]=arg.split('/');if(!Object.hasOwn(definitions,id)||owner.ownerLocked?.())return;const p=page(id);if(busy)return;
     if(kind==='wb-refresh'){try{if(offline()||typeof owner.refreshOrbitData!=='function')throw Error();await owner.refreshOrbitData();p.records=null;p.selected='';p.error='Refresh returned; inspect source state and timestamp.';observe();}catch{p.error='Refresh unavailable; no new data confirmed.';}}
     if(kind==='wb-load'){busy=true;try{await load(id);}finally{busy=false;}}
     if(kind==='wb-select'&&p.records?.some(r=>r.id===val))p.selected=val;
     if(kind==='wb-new')p.selected='';
     if(kind==='wb-page')p.page=Math.max(0,p.page+Number(val));
-    if(document.querySelector('#layer [data-wb-module="'+id+'"]'))open('orbit-module/'+id,true);
+    if(!owner.ownerLocked?.()&&document.querySelector('#layer [data-wb-module="'+id+'"]'))open('orbit-module/'+id,true);
   }
   function bind(root){bindSpecialized(root);const node=root.querySelector('[data-wb-module]');if(!node)return;const id=node.dataset.wbModule,p=page(id);
     const update=()=>{p.page=0;node.querySelector('[data-wb-list]').innerHTML=list(id);};

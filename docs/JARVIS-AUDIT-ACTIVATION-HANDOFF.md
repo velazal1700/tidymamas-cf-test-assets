@@ -1,0 +1,24 @@
+# JARVIS audit + first-run activation — Muse handoff
+Base approved design branch 6342164a04aa2028b7b8f0b63a208ec80721fb71. Reconciliation commit 67efe4850415a64d98435a0b94492a3556ed0228; specialization commit 38257d1190982aa8bf3172505121cbaebeb78858; activation follows. Use the final branch HEAD. No production deploy or merge to main. Preserve Alex's approved reference assets, geometry and owner-gated data layer; no Lovable Publish or direct main deploy.
+
+## Activation behavior
+After existing owner sign-in and the initial bridge attempt, first-run dialog appears once per page unless dismissed with Continue. Reopen via City/Core quick actions, preferences, search or Setup workspace if present. All definitions (73 including auxiliary readings), grouped by six desktops plus additional readings, inspected dynamically. Missing provider vs genuine zero vs no records vs local tool separated. Fill/edit opens authenticated task/entry editor with source-specific fields; save requires owner confirmation and actual server result. Manual fields are saved in existing entry data.jarvisOwnerDetails, not credentials or a fake provider. Setup readiness reflects returned feeds only, never a runtime test. No automatic synthetic values, no automatic AI calls, no auto-publish. Only a nonprivate dismissal flag stored locally.
+
+## Twelve-point board
+1. Selective main bridge reconciliation: source implemented; not a blanket merge. Main's dashboard gate retained verbatim in demo-data.js.
+2. Authenticated source transport: existing same-origin command wrapper, no-store, session check and polling; deployed RPC version must be verified. Additional provider authorizations outstanding.
+3. Security: targeted escaping, preflight stale-record detection, session-lock view cleanup; exhaustive legacy XSS/CAS review and signed-in verification outstanding.
+4–6. Specialized subpages and all desktop functionality: actual agent, missions, memory, approvals, incidents, scheduler/runs, provider diagnostics, scenario, business measures and schedule views plus editable entry fields and task management. Not all 73 definitions are fully specialized; unsupported source-dependent domains explicitly remain blocked.
+7. Decorative telemetry: older scene bars and traces use observed booked outlook; ambient voice waveform remains decorative. Verify labels, missing values, zero and scope.
+8. Individual agents: actual returned roster, runtime counters, usage, task assignments, allowed tools; no fake active labels; actual activation/execution remains Muse runtime.
+9. Customization: action-based IDs where possible, duplicate guards, v2 presentation preference reset; legacy positional fallback still exists.
+10. Performance: visibility-gated timers, single-flight provider refresh, stacked-width adjustment; browser profiling outstanding.
+11. Code cleanup: separate owner adapter, specialized and activation modules; not a full app.js rewrite.
+12. Muse QA: pending. No build/install/lint/tests run by Blueprint.
+
+## Required acceptance gate
+- Compare all artwork/HUD files and base geometry to approved revision; no unrelated design changes. Verify menu rotation, 7800 ring, 1180 panoramic sectors, 1300 slots, default 78% panoramic iPhone zoom, 92px dock clearance, stacked and landscape, no clipping.
+- Confirm actual app command RPC and Seroval decode; owner gate, same-origin POST and server-side owner role, invalid/expired session, failed/slow response, offline and reauthentication; no owner data or secrets in local storage or caches. Review legacy dynamic HTML and every mutation contract.
+- First-run after authorized login, close/dismiss/reopen, all groups/filter states, real zero/no records, missing source, manual field validation and save/reload with actual ID, edit conflict, failed save/no repeat, navigation and refresh.
+- Verify each actual provider and source, all named agent reports, all task/entry writes and approvals with authorized staging records only, all instruments and legacy routes, nonconnected states, performance, cache and rollback. Do not claim 100% connected or 30 active without evidence. Never enable paid AI or incur costs; Muse must verify server-side zero-cost protection. Do not touch schema/payment processing. External payroll, hiring, reviews, publishing, margin, subscriptions, payouts, tax, maintenance, supplies, routines, utilities, evolution and council still require real sources. Manual record fields cannot substitute for provider connections.
+- Final decision: DO NOT PUBLISH until authenticated QA passes and Alex authorizes. Provide evidence and exact deployed SHA only after actual deploy.
