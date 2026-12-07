@@ -792,8 +792,12 @@ export const orbitFeeds = {};
 // at its deploy: 27 active, 3 setup_required). No bridge operation carries
 // the statuses, so the wiring annotates the roster feed with the registry's
 // verified split — names still come from the live core.state read, only the
-// status column is annotated, and the headline value becomes the ACTIVE
-// count instead of the roster size. The three setup_required agents and
+// status column is annotated. The headline value is the REGISTERED count
+// (the full roster size — rows.length, 30); the active / setup_required
+// split lives in the label, so the header reads "30 Registered agents ·
+// 27 active · 3 setup required". (v3 briefly set the headline to the
+// active count, which double-counted the split and read "27 Registered
+// agents"; corrected in v3.1.) The three setup_required agents and
 // their honest reasons (the missing providers are the same ones the
 // erasure ledger records):
 const AGENT_SETUP_REQUIRED = {
@@ -815,7 +819,7 @@ function annotateAgentRoster() {
   orbitFeeds.agents = {
     ...feed,
     rows,
-    value: active,
+    value: rows.length,
     label: 'Registered agents · ' + active + ' active' + (heldCount ? ' · ' + heldCount + ' setup required' : '')
   };
 }
