@@ -25,10 +25,16 @@
 // Responses arrive as seroval FRAME nodes ({ result, error, context }) —
 // see unwrapFrame below; the request bodies are the bare { t, f, m } form.
 
+import { refreshOrbitFeeds } from './orbit-bridge-feeds.js';
+
 const FN = {
   status: '071c9034ee157920f00ef33d2423b001609d4735aef36265881dffb10297f9d8',
   unlock: '56465473b9fef7f0b9d58a8bcdf4aa1dcd4233c336a75f9d8e86a3abf660e2d3',
-  dashboard: 'e907d0d1f1d8da165b5b139e819aaf7cb35bcb7bd7bf09771c5e0db5bfd19ec0'
+  dashboard: 'e907d0d1f1d8da165b5b139e819aaf7cb35bcb7bd7bf09771c5e0db5bfd19ec0',
+  // invokeJarvisCommand (jarvis-command-api.functions, POST) — id taken from
+  // the deployed build's own client/server chunks, same build as the three
+  // ids above.
+  command: 'b1152384c82725b89768d1017e3e92b2e90dfc004b56fdc4fe000322e26f2347'
 };
 
 // ---------- seroval codec (the app worker's server-function wire format) --
@@ -728,3 +734,61 @@ const built = buildData(dashboard, projectCity(dashboard));
 export const alerts = built.alerts;
 export const records = built.records;
 export const live = built.live;
+
+// ---------- orbit 360 bridge wiring (the Muse connector) ------------------
+// Blueprint's orbit sectors read three exports from this module:
+//   orbitFeeds         — the in-memory feed map (never persisted, never
+//                        cached; it dies with the page, like the session)
+//   orbitInvoke(cmd)   — the owner-gated invokeJarvisCommand wrapper
+//   refreshOrbitData() — refills orbitFeeds IN PLACE, then dispatches
+//                        'jarvis:orbit-feeds'
+// The boot above has already established the owner session, so nothing here
+// runs before authority exists. invokeJarvisCommand re-checks the owner
+// session server-side on every call and answers a CommandResult; the frame
+// unwrap above applies to it exactly like the other functions. Commands are
+// plain JSON-shaped objects, so the request body needs only the small
+// encoder below (same node shapes rpcUnlock writes by hand).
+
+function encodeSeroval(value) {
+  let nextId = 0;
+  const enc = v => {
+    if (typeof v === 'string') return { t: 1, s: v };
+    if (typeof v === 'number') return { t: 0, s: v };
+    if (typeof v === 'boolean') return { t: 2, s: v ? 2 : 3 };
+    if (v === null) return { t: 2, s: 0 };
+    if (v === undefined) return { t: 2, s: 1 };
+    if (Array.isArray(v)) return { t: 9, i: nextId++, a: v.map(enc) };
+    const keys = Object.keys(v);
+    return { t: 10, i: nextId++, p: { k: keys, v: keys.map(k => enc(v[k])) }, o: 0 };
+  };
+  return enc(value);
+}
+
+async function rpcCommand(command) {
+  const body = JSON.stringify({ t: encodeSeroval({ data: command }), f: 127, m: [] });
+  const res = await fetch('/_serverFn/' + FN.command, {
+    method: 'POST',
+    headers: { ...rpcHeaders, 'content-type': 'application/json' },
+    credentials: 'same-origin',
+    body
+  });
+  if (!res.ok) throw new Error('Request failed (' + res.status + ')');
+  return unwrapFrame(await res.json());
+}
+
+export async function orbitInvoke(command) {
+  return rpcCommand(command);
+}
+
+export const orbitFeeds = {};
+
+export async function refreshOrbitData() {
+  const fresh = await refreshOrbitFeeds(orbitInvoke);
+  for (const key of Object.keys(orbitFeeds)) delete orbitFeeds[key];
+  Object.assign(orbitFeeds, fresh);
+  window.dispatchEvent(new Event('jarvis:orbit-feeds'));
+}
+
+// First fill: fire and forget — a feed that cannot answer degrades to the
+// mapper's honest unavailable/setup states, never to stale or invented data.
+refreshOrbitData().catch(() => {});
