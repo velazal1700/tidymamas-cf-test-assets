@@ -1,0 +1,1 @@
+import{_t as e}from"./index-BOXc6BI5.js";var t=e({type:`function`});export{t};
