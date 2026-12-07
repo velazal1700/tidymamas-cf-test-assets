@@ -1,9 +1,9 @@
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
 import * as ownerData from './demo-data.js';
-import {sectors,sectorAt,orbitMenu,renderSector,orbitDial,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
+import {sectors,sectorAt,orbitMenu,renderSector,orbitDial,desktopHeader,desktopMetrics,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
 import {createOrbitSystem} from './orbit-system.js';
-const {alerts,records,live}=ownerData;
+const {records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
 const orbitSystem=createOrbitSystem({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),announce:message=>notify(message)});
 
@@ -26,7 +26,6 @@ const state = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const values = live.chartSeries;
 const money = value => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value);
 const pad2 = n => String(n).padStart(2,'0');
 const stopsText = () => live.todayCount===0?'No stops':live.todayCount+(live.todayCount===1?' stop':' stops');
@@ -34,8 +33,7 @@ const escape = value => String(value).replace(/[&<>"']/g,c => ({'&':'&amp;','<':
 const icon = (name, size = 18) => '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(icons[name] || icons.command)+'"/></svg>';
 const label = id => business.find(x=>x[0]===id)?.[1] || workspaces.find(x=>x[0]===id)?.[1] || id;
 const offline = () => state.offline || !navigator.onLine;
-const triageRecords = {booking:['bookings',3],invoice:['money',4],lead:['leads',0]};
-const pending = () => alerts;
+const pending = () => ownerData.orbitAttention;
 const click = (action, text, cls='', extra='') => '<button type="button" class="'+cls+'" data-action="'+action+'" '+extra+'>'+text+'</button>';
 const arrow = icon('arrow',16);
 const wave = (count=34) => '<span class="wave" aria-hidden="true">'+Array.from({length:count},(_,i)=>'<i style="--h:'+Math.round(5+Math.abs(Math.sin(i*1.37)*Math.cos(i*.21))*32)+'px;--i:'+i+'"></i>').join('')+'</span>';
@@ -55,7 +53,7 @@ function flush() { /* No local demo queue may be replayed into the owner system.
 async function refreshOwner() {
   if(offline()) {notify('Offline · no server refresh performed');return;}
   if(typeof ownerData.refreshOrbitData!=='function'){notify('Owner refresh connector not attached. Reload for the current dashboard.');return;}
-  try {await ownerData.refreshOrbitData();notify('Owner refresh requested; check source diagnostics.');}
+  try {await ownerData.refreshOrbitData();notify('Owner dashboard refreshed.');}
   catch {notify('Owner refresh failed; no update confirmed.');}
 }
 function setRoute(ws,panel='overview',push=true) {
@@ -79,12 +77,17 @@ function sectionNav() {
   return business.map(([id,name,symbol])=>click('biz:'+id,icon(symbol,16)+'<span>'+name+'</span>','section-button',state.panel===id?'aria-current="page"':'')).join('');
 }
 function alertWidget() {
-  return '<section class="glass triage">'+titlebar('Needs Your Eyes','Priority review queue',click('detail:triage','<span class="count">'+pending().length+'</span>'+arrow,'mini open-widget','aria-label="Open full triage queue"'))+
-    (pending().map(([id,name,desc,target,priority,time])=>click('detail:alert/'+id,'<span class="alert-icon '+(priority==='High'?'warm':'')+'">'+icon(target==='money'?'chart':target==='leads'?'target':'route',16)+'</span><span class="row-name"><strong>'+name+'</strong><small>'+label(target)+' · '+time+'</small></span>'+icon('chevron',14),'alert-row')).join('') || '<p class="empty">You’re caught up.</p>')+'</section>';
+  const items=pending();
+  const rows=items.slice(0,5).map(item=>{
+    const action=ownerData.orbitRecords.has(item.recordKey)?'detail:orbit-record/'+encodeURIComponent(item.recordKey):'detail:attention';
+    return click(action,'<span class="alert-icon warm">'+icon('eye',16)+'</span><span class="row-name"><strong>'+escape(item.name)+'</strong><small>'+escape(item.detail)+'</small></span>'+icon('chevron',14),'alert-row');
+  }).join('');
+  return '<section class="glass triage">'+titlebar('Needs Attention','Owner review queue',click('detail:attention','<span class="count">'+items.length+'</span>'+arrow,'mini open-widget','aria-label="Open full attention queue"'))+
+    (rows||'<p class="empty">You’re caught up.</p>')+'</section>';
 }
 function chart(expanded=false,route=false) {
   const n = expanded && state.horizon===14?14:7;
-  const sequence = Array.from({length:n},(_,i)=>values[i]??0);
+  const sequence = Array.from({length:n},(_,i)=>live.chartSeries[i]??0);
   const rawIndex = state.day;
   const at = Math.min(rawIndex,n-1);
   const points = sequence.map((x,i)=>[12+i*(456/(n-1)),route?96-x/29:107-x/21]);
@@ -97,7 +100,7 @@ function forecast() {
   const trend = live.trendPct===null ? '<span>No prior week on the books to compare</span>' : '<span>'+(live.trendPct>=0?'↗ ':'↘ ')+Math.abs(live.trendPct)+'% vs prior 7 days</span>';
   return '<section class="glass forecast">'+titlebar('Revenue forecast','Projected service revenue',click('detail:forecast','<span>7-day outlook</span>'+arrow,'mini open-widget'))+'<div class="forecast-value"><strong>'+money(live.next7Booked)+'</strong>'+trend+'</div>'+chart()+'</section>';
 }
-const bizMeta = {
+const bizMeta = () => ({
   bookings:[pad2(live.todayCount),'Cleans today',live.todayCompleted+' completed · '+live.upcomingCount+' upcoming','calendar'],
   clients:[pad2(live.clientsTotal),'Client profiles',live.clientsActive+' active · '+live.clientsNew+' new','users'],
   money:[money(live.todayCollected),'Today’s revenue',live.paymentsCount+' payments recorded','chart'],
@@ -105,7 +108,7 @@ const bizMeta = {
   leads:[pad2(live.leadsTotal),'Leads',live.leadsNew+' new · '+live.leadsQuoted+' quoted','target'],
   open:[pad2(live.openCount),'Open Items',live.openHigh===1?'One high-priority item':live.openHigh+' high-priority items','inbox'],
   social:[pad2(live.socialCount),'Social',live.socialCount?'Scheduled posts and drafts':'Nothing scheduled','share']
-};
+});
 const easternDate=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 const easternPostTime=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
 const easternMonth=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short'});
@@ -280,7 +283,7 @@ function atlasMarkup() {
     '<g class="atlas-neighborhood">'+skylineBlocks.map(atlasTower).join('')+'</g>'+
     atlasLandmarks.map(([id,,x,y,tiers])=>'<g class="atlas-landmark '+(key===id?'is-selected':'')+'">'+tiers.map(atlasTower).join('')+'<path class="atlas-spire" d="M'+x+' '+(y+4)+'v-11"/><path class="atlas-leader" d="M'+x+' '+(y+8)+'v-8h14"/></g>').join('')+
     '<path class="atlas-frame-line" d="M12 47V29h28m361 0h27v18m0 142v18h-27M40 207H12v-18"/></svg>';
-  return '<div class="atlas-module"><div class="atlas-viewport"><div class="atlas-picture"></div><div class="atlas-projection">'+wire+'</div><div class="atlas-sweep"></div>'+
+  return '<div class="atlas-module"><div class="atlas-viewport"><div class="atlas-projection">'+wire+'</div><div class="atlas-sweep"></div>'+
     '<span class="atlas-coords">41.4993° N · 81.6944° W</span><span class="atlas-river-label">CUYAHOGA RIVER</span>'+
     atlasLandmarks.map(([id,label,x,y])=>click('landmark:'+id,'<i></i><span>'+label+'</span>','atlas-pin pin-'+id,'style="--x:'+x/4.4+'%;--y:'+y/2.4+'%" aria-label="'+label+'" aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
     '<div class="atlas-landmarks" aria-label="Cleveland landmarks">'+buttons.map(([id,label])=>click('landmark:'+id,label,'mini','aria-pressed="'+(key===id)+'"')).join('')+'</div>'+
@@ -516,7 +519,10 @@ const orbitSize=7800;
 const orbitItems=read('orbit-items',{home:[],tidymamas:[]});
 const orbitViews={};
 const orbitZooms={};
-const orbitZoom=()=>orbitZooms[state.ws]??(window.innerWidth<430?0.78:1);
+const phoneOrbit=matchMedia('(max-width: 700px)');
+let orbitLayout=read('orbit-layout',null);
+const stackedOrbit=()=>orbitLayout==='stacked'||(orbitLayout===null&&phoneOrbit.matches);
+const orbitZoom=()=>stackedOrbit()?1:orbitZooms[state.ws]??(window.innerWidth<430?0.78:1);
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -560,16 +566,21 @@ function orbitCard(item) {
       click('orbit-remove:'+item.id,'×','mini','aria-label="Remove '+name+'"')+'</div>':click(action,label,'orbit-widget-open','aria-label="Open '+name+'"'))+'</article>';
 }
 function orbitMarkup(scene) {
-  const prompt=orbitPlace?'Tap to place '+orbitWidgets[orbitPlace][0]:orbitEdit?'Drag widgets to position them':'Swipe left or right to look around';
-  return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" aria-label="360 degree workspace">'+
+  const stacked=stackedOrbit();
+  const prompt=orbitPlace?'Tap to place '+orbitWidgets[orbitPlace][0]:orbitEdit?'Drag widgets to position them':stacked?'Swipe to switch desktops':'Swipe left or right to look around';
+  return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" data-layout="'+(stacked?'stacked':'orbit')+'" aria-label="360 degree workspace">'+
     '<div class="orbit-toolbar"><span class="orbit-bearing">000°</span><span class="orbit-prompt" role="status">'+prompt+'</span>'+
-    click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
+    click('orbit-layout',stacked?'Orbit view':'Stacked view','mini','aria-label="'+(stacked?'Switch to orbit view':'Switch to stacked view')+'"')+
+    '<span class="orbit-zoom-tools">'+click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
     '<output class="orbit-zoom-value">100%</output>'+click('orbit-zoom:in','+','mini orbit-zoom-btn','aria-label="Zoom 360 workspace in"')+
-    click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+
+    click('orbit-fit','Fit / Close','mini','aria-label="Toggle full sector overview and close-up"')+'</span>'+
     click('orbit-center','Center','mini')+(orbitEdit?click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Done','mini'):click('detail:orbit-library','Widgets','mini')+click('orbit-edit','Edit','mini'))+'</div>'+
     '<div class="orbit-sector-navigation">'+click('orbit-step:-1','‹','mini orbit-step','aria-label="Previous orbit desktop"')+orbitMenu(click,icon)+click('orbit-step:1','›','mini orbit-step','aria-label="Next orbit desktop"')+'</div>'+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
-    '<div class="orbit-cockpit" data-orbit-x="0">'+scene+orbitSystem.panel(sectors[0])+'</div>'+
+    '<div class="orbit-cockpit" data-orbit-x="0"><div class="md-bridge-frame orbit-core-frame">'+
+    desktopHeader(sectors[0],state.ws==='tidymamas'?'TidyMamas Cleveland':'Cleveland command · 000°',sectorUI())+
+    desktopMetrics(['today-upcoming','today-completed','active-clients','booked-today'],ownerData,sectorUI())+
+    scene+orbitSystem.panel(sectors[0])+'</div></div>'+
     sectors.slice(1).map(s=>renderSector(s,ownerData,sectorUI(),orbitSystem.panel(s))).join('')+
     orbitList().filter(item=>Object.hasOwn(orbitWidgets,item.type)).map(orbitCard).join('')+'</div></div></section>';
 }
@@ -581,21 +592,31 @@ function orbitUpdateReadings() {
 }
 function orbitPosition(view) {
   const scale=orbitZoom();
+  view.dataset.orbitScale=String(scale);
   const midpoint=(view.scrollLeft+view.clientWidth/2)/scale;
   const cockpit=$('.orbit-cockpit',view);
+  const stacked=stackedOrbit();
+  const active=sectorAt(midpoint,orbitSize);
+  const track=$('.orbit-track',view);
+  if(stacked)track.style.setProperty('--orbit-stack-width',Math.min(560,view.clientWidth)+'px');
+  else track.style.removeProperty('--orbit-stack-width');
   const center=Math.round(midpoint/orbitSize)*orbitSize;
+  cockpit.toggleAttribute('inert',stacked&&active.id!=='front');
+  cockpit.classList.toggle('orbit-inactive-stack',stacked&&active.id!=='front');
   cockpit.style.left=(center-cockpit.offsetWidth/2)*scale+'px';
   cockpit.style.transform='scale('+scale+')';
   let sectorHeight=0;
   for(const node of view.querySelectorAll('[data-orbit-sector]')){
     const x=Number(node.dataset.orbitX);
-    const width=node.classList.contains('md-desktop-sector')?1180:Math.min(900,Math.max(320,view.clientWidth));
+    const width=stacked?Math.min(560,view.clientWidth):1180;
+    const visible=!stacked||node.dataset.orbitSector===active.id;
+    node.toggleAttribute('inert',!visible);
+    node.classList.toggle('orbit-inactive-stack',!visible);
     node.style.width=width+'px';
     node.style.left=(x+Math.round((midpoint-x)/orbitSize)*orbitSize-width/2)*scale+'px';
     node.style.transform='scale('+scale+')';
-    sectorHeight=Math.max(sectorHeight,node.offsetHeight);
+    if(visible)sectorHeight=Math.max(sectorHeight,node.offsetHeight);
   }
-  const active=sectorAt(midpoint,orbitSize);
   orbitSystem.navigate(active.id);
   const dial=$('.orbit-dial');
   if(dial){
@@ -641,8 +662,7 @@ function orbitPosition(view) {
     node.style.top=item.y*scale+'px';
     node.style.transform='scale('+scale+')';
   }
-  const track=$('.orbit-track',view);
-  track.style.height='calc('+Math.max(270,Math.max(cockpit.offsetHeight,sectorHeight,...items.map(item=>item.y+135))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
+  track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...(stacked?[]:items.map(item=>item.y+135)))*scale)+'px + 92px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   const bearing=Math.floor(orbitWrap(midpoint)/orbitSize*360);
   const readout=$('.orbit-bearing');
@@ -656,7 +676,7 @@ function orbitPosition(view) {
 function orbitInit() {
   const view=$('.orbit-view');
   if(!view) return;
-  orbitZooms[state.ws]=Math.max(orbitMinZoom(view),orbitZoom());
+  if(!stackedOrbit())orbitZooms[state.ws]=Math.max(orbitMinZoom(view),orbitZoom());
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=(orbitSize+(orbitViews[state.ws]??0))*orbitZoom()-view.clientWidth/2;
   orbitPosition(view);
@@ -678,6 +698,7 @@ document.addEventListener('scroll',event=>{
   });
 },true);
 window.addEventListener('resize',orbitInit);
+phoneOrbit.addEventListener('change',()=>{if(orbitLayout===null&&orbitEnabled())render();});
 // Muse's owner-gated projection can update the existing shell without resetting bearing.
 let sectorRefreshPending=false;
 const refreshSectors=()=>{
@@ -726,6 +747,7 @@ document.addEventListener('touchstart',event=>{
   const target=document.elementFromPoint(point.x,point.y);
   const view=target?.closest('.orbit-view');
   if(!view) return;
+  stackedSwipe=null;
   endPinch();
   if(event.cancelable) event.preventDefault();
   const stage=target.closest('.business-map-stage');
@@ -743,6 +765,7 @@ document.addEventListener('touchmove',event=>{
   const point=pinchPoint(event.touches);
   const ratio=point.distance/pinch.point.distance;
   if(!pinch.stage) {
+    if(stackedOrbit())return;
     setOrbitZoom(pinch.view,pinch.zoom*ratio,point.x-pinch.view.getBoundingClientRect().left,pinch.world);
     return;
   }
@@ -807,7 +830,7 @@ let cockpitMouseDrag;
 document.addEventListener('pointerdown',event=>{
   if(event.pointerType!=='mouse'||event.button!==0||orbitEdit||orbitPlace)return;
   const view=event.target.closest('.orbit-view');
-  if(!view||event.target.closest('button,a,input,select,textarea,[contenteditable],.business-map-stage,.orbit-widget'))return;
+  if(!view||stackedOrbit()||event.target.closest('button,a,input,select,textarea,[contenteditable],.business-map-stage,.orbit-widget'))return;
   cockpitMouseDrag={view,id:event.pointerId,x:event.clientX,left:view.scrollLeft,moved:false};
 });
 document.addEventListener('pointermove',event=>{
@@ -827,6 +850,16 @@ document.addEventListener('lostpointercapture',stopCockpitMouse);
 document.addEventListener('pointerup',orbitEnd);
 document.addEventListener('pointercancel',orbitEnd);
 document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&!event.repeat){
+    event.preventDefault();
+    detail('search');
+    return;
+  }
+  if(event.key==='Enter'&&event.target.matches('[data-jarvis-search]')){
+    event.preventDefault();
+    $('.orbit-search-result',layer)?.click();
+    return;
+  }
   if(!event.target.matches('.orbit-view')) return;
   if(event.key==='Enter'&&orbitPlace) {
     event.preventDefault();
@@ -836,8 +869,28 @@ document.addEventListener('keydown',event=>{
   }
   if(!['ArrowLeft','ArrowRight'].includes(event.key)) return;
   event.preventDefault();
-  event.target.scrollLeft+=event.key==='ArrowLeft'?-160:160;
+  if(stackedOrbit())stepOrbit(event.key==='ArrowLeft'?-1:1);
+  else event.target.scrollLeft+=event.key==='ArrowLeft'?-160:160;
 });
+
+let stackedSwipe;
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'||!event.isPrimary||!stackedOrbit()||orbitEdit||
+    !event.target.closest('.orbit-view')||event.target.closest('.business-map-stage'))return;
+  stackedSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+});
+document.addEventListener('pointerup',event=>{
+  if(stackedSwipe?.id!==event.pointerId)return;
+  const dx=event.clientX-stackedSwipe.x,dy=event.clientY-stackedSwipe.y;
+  stackedSwipe=null;
+  if(Math.abs(dx)>55&&Math.abs(dx)>1.5*Math.abs(dy))stepOrbit(dx>0?-1:1);
+});
+document.addEventListener('pointercancel',event=>{if(stackedSwipe?.id===event.pointerId)stackedSwipe=null;});
+function stepOrbit(direction){
+  const active=sectors.findIndex(sector=>sector.id===$('.orbit-sector-menu')?.dataset.active);
+  const next=sectors[(active+direction+sectors.length)%sectors.length];
+  $('[data-sector-tab="'+next.id+'"]')?.click();
+}
 
 function render() {
   const biz = state.ws==='tidymamas';
@@ -849,7 +902,7 @@ function render() {
   const priorView=$('.orbit-view');
   if(priorView) {
     const workspace=priorView.dataset.orbitWorkspace;
-    orbitViews[workspace]=orbitWrap((priorView.scrollLeft+priorView.clientWidth/2)/(orbitZooms[workspace]??1));
+    orbitViews[workspace]=orbitWrap((priorView.scrollLeft+priorView.clientWidth/2)/(Number(priorView.dataset.orbitScale)||1));
   }
   endPinch();
   document.body.toggleAttribute('data-atlas-home',atlasHome);
@@ -860,7 +913,7 @@ function render() {
   const renderWidget = key => {
     if(key==='routes') return tile('routes','Route forecast',stopsText(),live.todayWindow||'No cleans today','route');
     if(key==='triage') return tile('triage','Needs Your Eyes',String(pending().length).padStart(2,'0'),'Priority items to review','eye','attention');
-    const [value,name,hint,symbol]=bizMeta[key];
+    const [value,name,hint,symbol]=bizMeta()[key];
     return tile('business/'+key,name,value,hint,symbol);
   };
   const scene=renderScene({
@@ -879,7 +932,8 @@ function render() {
   });
   app.innerHTML='<div class="new-shell"><header class="scene-header"><div class="scene-brand">'+click('ws:home',icon('command',22)+'<span><strong>JARVIS</strong><small>5026</small></span>','scene-logo','aria-label="JARVIS home"')+'<span class="scene-name">'+mode[0]+'</span>'+(atlasHome?'<time class="atlas-clock" aria-label="Current Cleveland time"></time>':'')+'</div><nav aria-label="App controls">'+
     click('detail:workspaces',icon('menu',17)+' <span>Workspaces</span>','scene-control','aria-label="Workspaces"')+
-    click('detail:triage',icon('eye',17)+' <span>'+pending().length+'</span>','scene-control','aria-label="Needs Your Eyes"')+
+    click('detail:attention',icon('eye',17)+' <span>'+live.openCount+'</span>','scene-control','aria-label="Needs Attention"')+
+    click('detail:search',icon('search',17)+' <span>Search</span>','scene-control','aria-label="Search Jarvis"')+
     click('detail:command',icon('mic',17),'scene-control','aria-label="Open voice and command console"')+
     click('detail:queue','<i class="signal"></i> <span>'+(offline()?'Offline':'Online')+'</span>','scene-control connection-control','aria-label="Offline cache and queue"')+
     (hasAppearance()?click('detail:appearance',icon('settings',17)+' <span>Appearance</span>','scene-control appearance-trigger','aria-label="Appearance"'):'')+
@@ -920,12 +974,59 @@ function routeIntent(value) {
   if(found) { setRoute(found[0]); notify('Routed to '+label(found[0])); }
   else notify('Try a workspace name or a business section.');
 }
+let searchQuery='';
+const sectorName=id=>{
+  const sector=sectors.find(item=>item.id===id);
+  return sector?.shortName||sector?.name||'City / Core';
+};
+function searchItems(){
+  const desktops=sectors.map(s=>({title:sectorName(s.id),type:'Desktop',action:'orbit-sector:'+s.id}));
+  const modules=Object.entries(definitions).map(([id,[title]])=>({title,type:'Module',action:'detail:orbit-module/'+id}));
+  const shared=[...ownerData.orbitRecords.values()].map(r=>({title:r.title,type:r.summary,action:'detail:orbit-record/'+encodeURIComponent(r.id)}));
+  return [...desktops,...modules,...shared];
+}
+function paintOrbitSearch(){
+  const tokens=searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches=searchItems().filter(({title,type})=>tokens.every(token=>(title+' '+type).toLowerCase().includes(token)));
+  $('.orbit-search-results',layer).innerHTML=matches.slice(0,18).map(item=>click(item.action,'<strong>'+escape(item.title)+'</strong><small>'+escape(item.type)+'</small>','orbit-search-result')).join('');
+  $('[data-search-status]',layer).textContent=matches.length>18?'Showing 18 of '+matches.length+' results':matches.length+' results';
+}
+function attentionPanel(sector){
+  const attention=ownerData.orbitAttention.filter(item=>!sector||sector==='front'||item.sectors.includes(sector));
+  return '<div class="chips">'+click('sync','Refresh owner dashboard','mini')+'</div><div class="orbit-attention-list">'+(attention.map(item=>{
+    const record=ownerData.orbitRecords.get(item.recordKey);
+    const origin=sector||'front';
+    return '<article class="glass expanded-row"><div><strong>'+escape(item.name)+'</strong><p>'+escape(item.detail)+'</p><small>'+escape(item.date||'Date unavailable')+'</small></div>'+
+      (record?click('detail:orbit-record/'+encodeURIComponent(record.id)+'/'+origin,'Open record','mini'):'<a class="mini" href="/admin">Review in owner HQ</a>')+'</article>';
+  }).join('')||'<p>No owner dashboard items need attention in this view.</p>')+'</div>';
+}
+function sharedRecordPanel(record,origin){
+  const attention=ownerData.orbitAttention.filter(item=>item.recordKey===record.id);
+  const active=sectors.find(s=>s.id===origin)||sectors.find(s=>s.id===$('.orbit-sector-menu')?.dataset.active)||sectors[0];
+  const views=[...new Set([record.sector,...attention.flatMap(item=>item.sectors)])];
+  return '<section class="glass upgrade-panel"><p>'+escape(record.summary)+'</p>'+
+    attention.map(item=>'<p>'+escape(item.detail)+' · '+escape(item.context)+'</p>').join('')+'</section>'+
+    '<div class="chips">'+views.map(id=>click('orbit-sector:'+id,'Open '+escape(sectorName(id)),'mini')).join('')+
+    click('detail:orbit-system/'+active.id+'/handoff/'+encodeURIComponent(record.id),'Send to a desktop','mini')+
+    '<a class="mini" href="/admin">Manage in owner HQ</a></div>';
+}
 let currentDetail = '';
 function detail(id,refresh=false) {
   const [key,sub,index] = id.split('/');
   let title = '', content = '';
-  if(key==='orbit-system') {
-    const module=orbitSystem.detail(sub,index);if(!module)return;({title,content}=module);
+  if(key==='search') {
+    title='Search Jarvis';
+    content='<div class="orbit-search"><label>Desktops, modules, and owner records<input type="search" data-jarvis-search placeholder="Search Jarvis" value="'+escape(searchQuery)+'"></label><div class="orbit-search-results"></div><p role="status" class="muted" data-search-status></p></div>';
+  } else if(key==='attention') {
+    const sector=sectors.find(item=>item.id===sub);
+    title=(sector&&sector.id!=='front'?escape(sector.shortName||sector.name)+' · ':'')+'Needs Attention';
+    content=attentionPanel(sector?.id);
+  } else if(key==='orbit-record') {
+    const record=ownerData.orbitRecords.get(decodeURIComponent(sub));
+    title=record?escape(record.title):'Record unavailable';
+    content=record?sharedRecordPanel(record,index):'<p>This record is unavailable in the current owner dashboard.</p>';
+  } else if(key==='orbit-system') {
+    const module=orbitSystem.detail(sub,index,id.split('/')[3]);if(!module)return;({title,content}=module);
   } else if(key==='orbit-module') {
     const module=moduleDetail(sub,ownerData,sectorUI());
     if(!module)return;
@@ -955,14 +1056,8 @@ function detail(id,refresh=false) {
     title='Design library';
     content = '<p class="muted">Switch the JARVIS shell and TidyMamas business layout independently.</p>'+[['design','JARVIS',appThemes],['biz','TidyMamas',bizThemes]].map(([type,name,themes])=>'<h3>'+name+'</h3><div class="theme-list">'+themes.map(([n,d],i)=>click('theme:'+type+'/'+(i+1),'<span class="theme-preview preview-'+(type==='biz'?'b':'j')+(i+1)+'"><i></i><i></i><i></i></span><strong>'+n+'</strong><small>'+d+'</small>','glass theme-choice', 'aria-pressed="'+(state[type]===i+1)+'"')).join('')+'</div>').join('');
   } else if(key==='triage') {
-    title='Needs Your Eyes';
-    content = '<p class="muted">'+pending().length+' unresolved priority items across Bookings, Money and Leads.</p>'+pending().map(([id,name,desc,target,priority,time])=>'<article class="glass expanded-row"><div><span class="pill warm">'+priority+' · '+time+'</span><h3>'+name+'</h3><p>'+desc+'</p></div>'+click('detail:alert/'+id,'Review '+arrow,'mini')+'</article>').join('')+(pending().length?'':'<p class="empty">You’re caught up.</p>');
-  } else if(key==='alert') {
-    const entry = alerts.find(a=>a[0]===sub);
-    if(!entry) return;
-    const [id,name,desc,target,priority,time] = entry;
-    title = name;
-    content = '<div class="glass expanded-row"><div><span class="pill warm">'+priority+'</span><h3>'+label(target)+'</h3><p>'+desc+'</p><small>Detected '+time+' · Cleveland workspace</small></div></div><div class="chips">'+click('detail:record/'+triageRecords[id].join('/'),'Open record '+arrow,'mini')+click('biz:'+target,'Open '+label(target)+arrow,'mini')+'<a class="mini" href="/admin">Review in owner HQ</a>'+'</div>';
+    title='Needs Attention';
+    content=attentionPanel();
   } else if(key==='forecast'||key==='routes') {
     const route = key==='routes';
     const outlook = route
@@ -974,9 +1069,9 @@ function detail(id,refresh=false) {
       '<div class="glass record-widget"><dl class="record-detail">'+outlook.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></div><div class="glass record-widget">'+titlebar(route?'Crew loops':'Forecast breakdown','Recorded activity')+listRows(route?'operations':'capital')+'</div>';
   } else if(key==='business') {
     title=sub==='overview'?'TidyMamas overview':label(sub);
-    if(sub==='overview') content='<div class="detail-metrics">'+Object.entries(bizMeta).map(([k,[v,n,h,s]])=>tile('business/'+k,n,v,h,s)).join('')+'</div>'+alertWidget();
+    if(sub==='overview') content='<div class="detail-metrics">'+Object.entries(bizMeta()).map(([k,[v,n,h,s]])=>tile('business/'+k,n,v,h,s)).join('')+'</div>'+alertWidget();
     else {
-      const [,name,hint] = bizMeta[sub];
+      const [,name,hint] = bizMeta()[sub];
       content='<p class="muted">'+name+' · '+hint+'</p><div class="chips">'+click('biz:'+sub,'Open section '+arrow,'mini')+(sub==='bookings'?click('detail:routes','Route forecast '+arrow,'mini'):sub==='money'?click('detail:forecast','Revenue forecast '+arrow,'mini'):'')+'</div>'+
       '<section class="glass record-widget">'+(sub==='social'?calendar(true):'<label class="filter">Filter records<input type="search" placeholder="Search '+label(sub).toLowerCase()+'"></label><div class="table-head">Reference / detail / status / value</div>'+listRows(sub))+'</section>';
     }
@@ -1017,7 +1112,8 @@ function detail(id,refresh=false) {
   layer.innerHTML='<div class="detail-shell"><header class="detail-header"><div><span class="eyebrow">JARVIS 5026 / FULL VIEW</span><h2 id="detail-title">'+title+'</h2></div><div class="chips">'+(detailHistory.length?click('back','Back','mini'):'')+click('close',icon('close'),'mini close','aria-label="Close full view"')+'</div></header><div class="detail-content">'+content+'</div></div>';
   bindCalculator(layer);
   if(!layer.open) layer.showModal();
-  if(!refresh) $('.close',layer).focus();
+  if(key==='search')paintOrbitSearch();
+  if(!refresh) ($('[data-jarvis-search]',layer)||$('.close',layer)).focus();
 }
 const detailHistory = [];
 layer.addEventListener('close',()=>{detailHistory.length=0;currentDetail='';});
@@ -1040,14 +1136,16 @@ document.addEventListener('click',async e=>{
       if(Object.hasOwn(definitions,module))detail('orbit-module/'+module);
       break;
     }
-    case 'orbit-step': {
-      const active=sectors.findIndex(sector=>sector.id===$('.orbit-sector-menu')?.dataset.active);
-      const next=sectors[(active+Number(arg)+sectors.length)%sectors.length];
-      $('[data-sector-tab="'+next.id+'"]')?.click();
+    case 'orbit-step': stepOrbit(Number(arg)); break;
+    case 'orbit-layout':
+      orbitLayout=stackedOrbit()?'orbit':'stacked';
+      save('orbit-layout',orbitLayout);
+      refreshHUD(button);
       break;
-    }
     case 'orbit-sector': {
-      const sector=sectors.find(s=>s.id===arg),view=$('.orbit-view');
+      const sector=sectors.find(s=>s.id===arg);
+      if(sector&&!orbitEnabled())setRoute('home');
+      const view=$('.orbit-view');
       if(sector&&view){
         if(layer.open)layer.close();
         const scale=orbitZoom(),mid=(view.scrollLeft+view.clientWidth/2)/scale;
@@ -1055,6 +1153,7 @@ document.addEventListener('click',async e=>{
         orbitViews[state.ws]=sector.x;
         view.scrollLeft=target*scale-view.clientWidth/2;
         orbitPosition(view);
+        if(stackedOrbit()&&view.getBoundingClientRect().top<0)view.scrollIntoView({block:'start'});
       }
       break;
     }
@@ -1197,7 +1296,10 @@ document.addEventListener('click',async e=>{
     case 'resolve': notify('Owner record unchanged. Review it in HQ.'); break;
     case 'update': updateRecord(...arg.split('/')); break;
     case 'intent': routeIntent(arg); break;
-    case 'sync': await refreshOwner(); break;
+    case 'sync':
+      await refreshOwner();
+      if(layer.open&&(currentDetail.startsWith('attention')||currentDetail==='triage'))detail(currentDetail,true);
+      break;
     case 'month': state.month+=Number(arg); if(layer.open) detail(currentDetail,true); else render(); break;
     case 'horizon': state.horizon=Number(arg);state.day=0;detail(currentDetail,true);break;
     case 'tilt':
@@ -1226,6 +1328,7 @@ document.addEventListener('submit',e=>{
   routeIntent(new FormData(e.target).get('intent'));
 });
 document.addEventListener('input',e=>{
+  if(e.target.matches('[data-jarvis-search]')){searchQuery=e.target.value;paintOrbitSearch();}
   if(e.target.id==='scene-accent') setLook({color:e.target.value});
   if(e.target.matches('.signal-scrub')) {
     const sample=Number(e.target.value);

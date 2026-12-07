@@ -331,7 +331,7 @@ export function getFeed(id,owner){
   const baseFeeds=known(owner?.live||{},owner?.records||{});
   const base=Object.hasOwn(baseFeeds,id)?baseFeeds[id]:null;
   const hasRows=({routes:'bookings',availability:'week',logistics:'week',escalations:'open'})[id];
-  if(base&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return base;
+  if(base&&(base.value!==null||(hasRows&&Array.isArray(owner?.records?.[hasRows]))||(id==='businesses'&&Number.isFinite(owner?.live?.todayCount))))return {...base,observedAt:owner.dashboardObservedAt};
   const feed=owner?.orbitFeeds&&Object.hasOwn(owner.orbitFeeds,id)?owner.orbitFeeds[id]:null;
   if(!feed||!states.has(feed.state))return {state:'setup_required',value:null,rows:[],label:'Awaiting link',source:'Muse connection required'};
   if(feed.state!=='connected')return {state:feed.state,value:null,rows:[],label:'Awaiting link',source:clean(feed.source)||'Owner-gated connector'};
@@ -435,6 +435,17 @@ if(typeof document!=='undefined'){
     if(view)requestAnimationFrame(()=>view.dispatchEvent(new Event('scroll')));
   });
 }
+export function desktopHeader(sector,status,{click,icon,escape}){
+  const title=sector.shortName||sector.name;
+  return '<header class="md-top-bar"><div class="md-brand-badge">'+icon(sector.icon,20)+'<div><strong>J.A.R.V.I.S.</strong><small>Cleveland orbit room</small></div></div>'+
+    '<div class="md-chamfer-title"><h2>'+escape(title)+'</h2>'+(sector.subtitle?'<small>'+escape(sector.subtitle)+'</small>':'')+'</div>'+
+    '<div class="md-node-status"><span class="md-pill-view">'+escape(status)+'</span>'+
+    click('detail:attention/'+sector.id,icon('eye',14)+'<span>Attention</span>','md-mini-btn md-attention')+'</div></header>';
+}
+export function desktopMetrics(ids,owner,{click,icon,escape}){
+  return '<div class="md-kpi-strip">'+ids.map(id=>metricCard(id,owner,click,icon,escape)).join('')+'</div>';
+}
+
 export function renderSector(s,owner,ui,extra=''){
   const {click,icon,escape}=ui;
   const design=desktopDesign[s.id];
@@ -444,13 +455,9 @@ export function renderSector(s,owner,ui,extra=''){
     return click('detail:orbit-module/'+id,icon(definitions[id][1],15)+'<span>'+escape(titleFor(id))+'</span><i class="md-dot" data-state="'+f.state+'" aria-hidden="true"></i><small class="orbit-sr-only">'+escape(f.state.replaceAll('_',' '))+'</small><b aria-hidden="true">›</b>','md-dir-btn');
   };
   const orbNode=id=>click('detail:orbit-module/'+id,icon(definitions[id][1],17)+'<strong>'+escape(nodeNames[id]||titleFor(id))+'</strong>','md-orb-node');
-  const bearing=Math.round(s.x/7800*360);
   return '<section class="orbit-sector md-desktop-sector" data-orbit-sector="'+s.id+'" data-orbit-x="'+s.x+'" aria-label="'+escape(s.name)+'"><div class="md-bridge-frame">'+
-    '<div class="md-masthead"><span>'+icon('command',24)+'<b>J.A.R.V.I.S.</b></span><span>Cleveland node · '+bearing+'°</span></div>'+
-    '<header class="md-top-bar"><div class="md-brand-badge"><img src="../brand/tidymamas-logo.png" width="48" height="32" alt=""><div><strong>J.A.R.V.I.S. '+(s.id==='nexus'?'NEXUS':'ORBIT ROOM')+'</strong><small>TidyMamas · Cleveland, Ohio</small></div></div>'+
-    '<div class="md-chamfer-title"><h2>'+escape(s.name)+'</h2><small>'+escape(s.subtitle)+'</small></div>'+
-    '<div class="md-node-status"><span class="md-pill-view">'+escape(s.section)+' · '+connected+'/'+s.modules.length+' SOURCES CONNECTED</span></div></header>'+
-    '<div class="md-kpi-strip">'+s.metrics.map(id=>metricCard(id,owner,click,icon,escape)).join('')+'</div>'+
+    desktopHeader(s,s.section+' · '+connected+'/'+s.modules.length+' sources connected',ui)+
+    desktopMetrics(s.metrics,owner,ui)+
     '<div class="md-main-deck"><aside class="md-panel md-dir-panel"><div class="md-panel-head"><strong>'+escape(design.directory)+'</strong><span>'+escape(s.section)+'</span></div><div class="md-dir-list">'+s.modules.map(dirItem).join('')+'</div>'+
     '<div class="md-dir-footer">'+click('orbit-center','Reset 0°','md-mini-btn')+click('detail:orbit-system/'+s.id+'/sources','Sources','md-mini-btn')+click('detail:orbit-system/'+s.id+'/inbox','Inbox','md-mini-btn')+'</div></aside>'+
     '<section class="md-center-stage" aria-label="'+escape(s.core)+'"><p class="md-stage-top">'+escape(design.caption)+'</p>'+
