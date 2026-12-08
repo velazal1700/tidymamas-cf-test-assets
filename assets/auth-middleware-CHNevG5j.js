@@ -1,0 +1,1 @@
+import{_t as e}from"./index-Bulx8Dc2.js";var t=e({type:`function`});export{t};
