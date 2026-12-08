@@ -540,9 +540,10 @@ const DEFAULT_ORBIT_ZOOM=0.48;
 const zoomKey=ws=>(phoneOrbit.matches?'phone:':'desktop:')+ws;
 const savedZoom=ws=>{const n=orbitZooms[zoomKey(ws)];return typeof n==='number'&&Number.isFinite(n)&&n>=.18&&n<=1.4?n:undefined;};
 const phoneOrbit=matchMedia('(max-width: 700px)');
+const phoneView=()=>phoneOrbit.matches;
 let orbitLayout=read('orbit-layout-v2',null);
 const stackedOrbit=()=>orbitLayout==='stacked';
-const orbitZoom=()=>stackedOrbit()?1:(savedZoom(state.ws)??DEFAULT_ORBIT_ZOOM);
+const orbitZoom=()=>phoneView()?1:(stackedOrbit()?1:(savedZoom(state.ws)??DEFAULT_ORBIT_ZOOM));
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
 let orbitEdit=false, orbitPlace=null, orbitDrag, orbitFrame=0;
@@ -619,12 +620,13 @@ function orbitPosition(view) {
   cockpit.toggleAttribute('data-facing',active.id==='front');
   cockpit.toggleAttribute('inert',stacked&&active.id!=='front');
   cockpit.classList.toggle('orbit-inactive-stack',stacked&&active.id!=='front');
+  cockpit.style.width=phoneView()?view.clientWidth+'px':'';
   cockpit.style.left=(center-cockpit.offsetWidth/2)*scale+'px';
   cockpit.style.transform='scale('+scale+')';
   let sectorHeight=0;
   for(const node of view.querySelectorAll('[data-orbit-sector]')){
     const x=Number(node.dataset.orbitX);
-    const width=stacked?Math.min(560,view.clientWidth):1180;
+    const width=phoneView()?view.clientWidth:(stacked?Math.min(560,view.clientWidth):1180);
     const facing=node.dataset.orbitSector===active.id;
     const visible=!stacked||facing;
     node.toggleAttribute('data-facing',facing);
@@ -680,7 +682,7 @@ function orbitPosition(view) {
     node.style.top=item.y*scale+'px';
     node.style.transform='scale('+scale+')';
   }
-  track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...(stacked?[]:items.map(item=>item.y+135)))*scale)+'px + env(safe-area-inset-bottom, 0px))';
+  track.style.height='calc('+Math.max(270,Math.max(stacked&&active.id!=='front'?0:cockpit.offsetHeight,sectorHeight,...((stacked||phoneView())?[]:items.map(item=>item.y+135)))*scale)+'px + env(safe-area-inset-bottom, 0px))';
   track.style.width=orbitSize*3*scale+'px';
   // Two identical panoramas per turn keep the carry-over exact when the scroll view recenters.
   track.style.setProperty('--station-tile-width',(orbitSize*scale/2)+'px');
@@ -705,6 +707,7 @@ function orbitInit() {
   if(!stackedOrbit())orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),orbitZoom());
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=(orbitSize+(orbitViews[state.ws]??0))*orbitZoom()-view.clientWidth/2;
+  orbitRestId=(sectors.find(s=>s.x===(orbitViews[state.ws]??0))||sectors[0]).id;
   orbitPosition(view);
   orbitUpdateReadings();
 }
@@ -721,6 +724,25 @@ document.addEventListener('scroll',event=>{
     if(midpoint>span*2.5) view.scrollLeft-=span;
     orbitPosition(view);
     orbitViews[view.dataset.orbitWorkspace]=orbitWrap((view.scrollLeft+view.clientWidth/2)/scale);
+    // Phone view: when scrolling settles, page to a sector so a section
+    // always lands fully in frame (one section per screen). A stop near a
+    // sector centre lands on that sector; a stop in between pages one
+    // sector in the drag direction once past a small threshold, and falls
+    // back to the resting sector below it.
+    if(phoneView()&&!layer.open&&!orbitDrag&&!orbitPlace&&!orbitEdit&&!activePinch&&!stackedSwipe&&!cockpitMouseDrag){
+      clearTimeout(view._phoneSnap);
+      view._phoneSnap=setTimeout(()=>{
+        if(!view.isConnected||!phoneView()||layer.open) return;
+        const mid=(view.scrollLeft+view.clientWidth/2)/orbitZoom();
+        const deltaTo=(x)=>((mid-x+orbitSize/2)%orbitSize+orbitSize)%orbitSize-orbitSize/2;
+        const nearest=sectorAt(mid,orbitSize);
+        if(Math.abs(deltaTo(nearest.x))<=30){orbitGoTo(nearest);return;}
+        const rest=sectors.find(s=>s.id===orbitRestId)||sectors[0];
+        const rd=deltaTo(rest.x);
+        const step=rd>160?1:rd<-160?-1:0;
+        orbitGoTo(sectors[(sectors.indexOf(rest)+step+sectors.length)%sectors.length]);
+      },180);
+    }
   });
 },true);
 window.addEventListener('resize',orbitInit);
@@ -735,7 +757,7 @@ const refreshSectors=()=>{
 window.addEventListener('jarvis:orbit-feeds',()=>{orbitSystem.feedsChanged();workbenches.observe();sectorRefreshPending=true;refreshSectors();});
 layer.addEventListener('close',()=>queueMicrotask(refreshSectors));
 function setOrbitZoom(view,requested,focal=view.clientWidth/2,world=(view.scrollLeft+focal)/orbitZoom()) {
-  if(stackedOrbit())return;
+  if(stackedOrbit()||phoneView())return;
   orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),Math.min(1.4,requested));
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=world*orbitZoom()-focal;
@@ -902,23 +924,32 @@ document.addEventListener('keydown',event=>{
 
 let stackedSwipe;
 document.addEventListener('pointerdown',event=>{
-  if(event.pointerType!=='touch'||!event.isPrimary||!stackedOrbit()||orbitEdit||
+  if(event.pointerType!=='touch'||!event.isPrimary||!(stackedOrbit()||phoneView())||orbitEdit||
     !event.target.closest('.orbit-view')||event.target.closest('.business-map-stage'))return;
-  stackedSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+  const view=event.target.closest('.orbit-view');
+  stackedSwipe={id:event.pointerId,x:event.clientX,y:event.clientY,from:view?sectorAt((view.scrollLeft+view.clientWidth/2)/orbitZoom(),orbitSize):null};
 });
 document.addEventListener('pointerup',event=>{
   if(stackedSwipe?.id!==event.pointerId)return;
   const dx=event.clientX-stackedSwipe.x,dy=event.clientY-stackedSwipe.y;
+  const from=stackedSwipe.from;
   stackedSwipe=null;
-  if(Math.abs(dx)>55&&Math.abs(dx)>1.5*Math.abs(dy))stepOrbit(dx>0?-1:1);
+  if(Math.abs(dx)>55&&Math.abs(dx)>1.5*Math.abs(dy)){
+    // Phone view: one swipe pages exactly one sector from where the swipe
+    // started, even if native scrolling already moved the view mid-swipe.
+    if(phoneView()&&from)orbitGoTo(sectors[(sectors.indexOf(from)+(dx>0?-1:1)+sectors.length)%sectors.length]);
+    else stepOrbit(dx>0?-1:1);
+  }
 });
 document.addEventListener('pointercancel',event=>{if(stackedSwipe?.id===event.pointerId)stackedSwipe=null;});
 // Sector navigation without the removed tab strip: scroll the orbit view
 // to the sector exactly as the tab buttons did (they dispatched this same
 // orbit-sector scroll). Used by the action case, stepOrbit (swipe/arrows),
 // voice/text intents and cross-sector links.
+let orbitRestId='front';
 function orbitGoTo(sector){
   if(!sector)return;
+  orbitRestId=sector.id;
   if(!orbitEnabled())setRoute('home');
   const view=$('.orbit-view');
   if(!view)return;
