@@ -592,7 +592,7 @@ function orbitMarkup(scene) {
   const stacked=stackedOrbit();
   const prompt=orbitPlace?'Tap to place '+orbitWidgets[orbitPlace][0]:orbitEdit?'Drag widgets to position them':stacked?'Swipe to switch desktops':'Swipe left or right to look around';
   return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" data-layout="'+(stacked?'stacked':'orbit')+'"'+(bridgeHome()?' data-bridge-mode="'+(bridgeOpen?'expanded':'docked')+'"':'')+' aria-label="360 degree workspace">'+
-    (bridgeHome()?bridgeMarkup(sectorUI(),!offline(),ownerData.sourceHealth==='connected')+bridgeReturnMarkup(click):'')+
+    (bridgeHome()?bridgeMarkup(sectorUI(),!offline(),ownerData.sourceHealth==='observed')+bridgeReturnMarkup(click):'')+
     '<div class="orbit-toolbar"><span class="orbit-bearing">000°</span><span class="orbit-prompt" role="status">'+prompt+'</span>'+
     click('orbit-layout',stacked?'Orbit view':'Stacked view','mini','aria-label="'+(stacked?'Switch to orbit view':'Switch to stacked view')+'"')+
     '<span class="orbit-zoom-tools">'+click('orbit-zoom:out','−','mini orbit-zoom-btn','aria-label="Zoom 360 workspace out"')+
@@ -713,7 +713,7 @@ function orbitInit() {
 }
 document.addEventListener('scroll',event=>{
   const view=event.target;
-  if(!view.matches?.('.orbit-view')) return;
+  if(!view.matches?.('.orbit-view')||view.closest('[data-bridge-mode="docked"]')) return;
   if(orbitFrame) cancelAnimationFrame(orbitFrame);
   orbitFrame=requestAnimationFrame(()=>{
     if(!view.isConnected) return;
@@ -924,6 +924,7 @@ function stepOrbit(direction){
 
 function render() {
   if(ownerData.ownerLocked())return;
+  if(!bridgeHome()){bridgeOpen=false;bridgeForceWide=false;}
   const biz = state.ws==='tidymamas';
   const id = biz?state.biz:state.design;
   const mode=(biz?bizThemes:appThemes)[id-1];
@@ -1262,6 +1263,7 @@ document.addEventListener('click',async e=>{
       break;
     case 'orbit-choose':
       if(!Object.hasOwn(orbitWidgets,arg)) break;
+      if(bridgeDocked())$('[data-sector-tab="front"]')?.click();
       orbitEdit=true;
       orbitPlace=arg;
       layer.close();
