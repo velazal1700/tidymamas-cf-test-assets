@@ -1,0 +1,1 @@
+import{_t as e}from"./index-BOmA5G4_.js";var t=e({type:`function`});export{t};

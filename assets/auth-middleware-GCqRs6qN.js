@@ -1,1 +1,0 @@
-import{_t as e}from"./index-DZy60gbr.js";var t=e({type:`function`});export{t};
