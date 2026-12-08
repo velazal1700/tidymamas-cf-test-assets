@@ -6,6 +6,7 @@ import {renderScene,screenNames as appThemes,businessNames as bizThemes} from '.
 import * as ownerData from './orbit-owner-bridge.js';
 import {sectors,sectorAt,orbitMenu,renderSector,orbitDial,desktopHeader,desktopMetrics,moduleDetail,bindCalculator,definitions,getFeed} from './orbit-sectors.js';
 import {createOrbitSystem} from './orbit-system.js';
+import {bridgeMarkup,bridgeReturnMarkup,bindBridge,focusBridge} from './holographic-bridge.js';
 const {records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
 const orbitSystem=createOrbitSystem({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),announce:message=>notify(message)});
@@ -61,7 +62,9 @@ async function refreshOwner() {
   catch {notify('Owner refresh failed; no update confirmed.');}
 }
 function setRoute(ws,panel='overview',push=true) {
-  state.ws = workspaces.some(w=>w[0]===ws) ? ws : 'home';
+  const nextWorkspace=workspaces.some(w=>w[0]===ws) ? ws : 'home';
+  if(nextWorkspace!==state.ws){bridgeOpen=false;bridgeForceWide=false;}
+  state.ws = nextWorkspace;
   state.panel = business.some(w=>w[0]===panel) ? panel : 'overview';
   const url = new URL(location.href);
   url.hash = state.ws==='home'?'':state.ws+(state.ws==='tidymamas'?'/'+state.panel:'');
@@ -540,7 +543,10 @@ const savedZoom=ws=>{const n=orbitZooms[zoomKey(ws)];return typeof n==='number'&
 const phoneOrbit=matchMedia('(max-width: 700px)');
 const phoneView=()=>phoneOrbit.matches;
 let orbitLayout=read('orbit-layout-v2',null);
-const stackedOrbit=()=>orbitLayout==='stacked';
+let bridgeOpen=false, bridgeForceWide=false;
+const bridgeHome=()=>state.ws==='home';
+const bridgeDocked=()=>bridgeHome()&&!bridgeOpen;
+const stackedOrbit=()=>orbitLayout==='stacked'&&!(bridgeHome()&&bridgeOpen&&bridgeForceWide);
 const orbitZoom=()=>phoneView()?1:(stackedOrbit()?1:(savedZoom(state.ws)??DEFAULT_ORBIT_ZOOM));
 const orbitMinZoom=view=>Math.max(.18,(view.clientWidth+80)/orbitSize);
 const orbitSizes=[116,164,224];
@@ -589,7 +595,8 @@ function orbitMarkup(scene) {
   // Owner redesign (Dec 7): the orbit toolbar row and the sector tab strip
   // are removed from the room. Their controls live in Settings
   // (preferences()); sector navigation is swipe/drag on the view itself.
-  return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" data-layout="'+(stacked?'stacked':'orbit')+'" aria-label="360 degree workspace">'+
+  return '<section class="orbit-room '+(orbitEdit?'orbit-edit ':'')+(orbitPlace?'orbit-placing':'')+'" data-layout="'+(stacked?'stacked':'orbit')+'"'+(bridgeHome()?' data-bridge-mode="'+(bridgeOpen?'expanded':'docked')+'"':'')+' aria-label="360 degree workspace">'+
+    (bridgeHome()?bridgeMarkup(sectorUI(),!offline(),ownerData.sourceHealth==='observed')+bridgeReturnMarkup(click):'')+
     '<div class="orbit-view" data-orbit-workspace="'+state.ws+'" tabindex="0" aria-label="Swipe or use the arrow keys to pan around the cockpit"><div class="orbit-track">'+
     '<div class="orbit-cockpit" data-orbit-x="0"><div class="md-bridge-frame orbit-core-frame">'+
     desktopHeader(sectors[0],state.ws==='tidymamas'?'TidyMamas Cleveland':'Cleveland command · 000°',sectorUI())+
@@ -701,7 +708,7 @@ function orbitPosition(view) {
 }
 function orbitInit() {
   const view=$('.orbit-view');
-  if(!view) return;
+  if(!view||bridgeDocked()) return;
   if(!stackedOrbit())orbitZooms[zoomKey(state.ws)]=Math.max(orbitMinZoom(view),orbitZoom());
   $('.orbit-track',view).style.width=orbitSize*3*orbitZoom()+'px';
   view.scrollLeft=(orbitSize+(orbitViews[state.ws]??0))*orbitZoom()-view.clientWidth/2;
@@ -711,7 +718,7 @@ function orbitInit() {
 }
 document.addEventListener('scroll',event=>{
   const view=event.target;
-  if(!view.matches?.('.orbit-view')) return;
+  if(!view.matches?.('.orbit-view')||view.closest('[data-bridge-mode="docked"]')) return;
   if(orbitFrame) cancelAnimationFrame(orbitFrame);
   orbitFrame=requestAnimationFrame(()=>{
     if(!view.isConnected) return;
@@ -968,6 +975,7 @@ function stepOrbit(direction){
 
 function render() {
   if(ownerData.ownerLocked())return;
+  if(!bridgeHome()){bridgeOpen=false;bridgeForceWide=false;}
   const biz = state.ws==='tidymamas';
   const id = biz?state.biz:state.design;
   const mode=(biz?bizThemes:appThemes)[id-1];
@@ -975,7 +983,7 @@ function render() {
   document.body.dataset.scene=(biz?'b':'j')+id;
   const atlasHome=!biz&&id===1&&state.ws==='home';
   const priorView=$('.orbit-view');
-  if(priorView) {
+  if(priorView&&!priorView.closest('[data-bridge-mode="docked"]')) {
     const workspace=priorView.dataset.orbitWorkspace;
     orbitViews[workspace]=orbitWrap((priorView.scrollLeft+priorView.clientWidth/2)/(Number(priorView.dataset.orbitScale)||1));
   }
@@ -1017,6 +1025,7 @@ function render() {
   orbitSystem.bind(app);
   bindInstruments(app,state.ws,sceneId()+'-'+state.panel);
   workbenches.observe();
+  bindBridge(app);
   orbitInit();
   updateBusinessMapLabels();
   updateAtlasClock();
@@ -1250,10 +1259,46 @@ document.addEventListener('click',async e=>{
     case 'orbit-step': stepOrbit(Number(arg)); break;
     case 'orbit-layout':
       orbitLayout=stackedOrbit()?'orbit':'stacked';
+      if(bridgeHome())bridgeForceWide=false;
       save('orbit-layout-v2',orbitLayout);
       refreshHUD(button);
       break;
-    case 'orbit-sector': orbitGoTo(sectors.find(s=>s.id===arg)); break;
+    case 'bridge-return': {
+      if(!bridgeHome()||!bridgeOpen)break;
+      const active=$('.orbit-sector-menu')?.dataset.active;
+      if(active)focusBridge(active);
+      bridgeOpen=false;bridgeForceWide=false;
+      orbitEdit=false;orbitPlace=null;
+      render();
+      window.scrollTo(0,0);
+      $('.hb-card[data-hb-front]')?.focus({preventScroll:true});
+      break;
+    }
+    case 'orbit-sector': {
+      const sector=sectors.find(s=>s.id===arg);
+      if(sector&&bridgeDocked()){
+        focusBridge(sector.id);bridgeOpen=true;bridgeForceWide=true;
+        if(layer.open)layer.close();
+        orbitViews[state.ws]=sector.x;
+        render();
+        const view=$('.orbit-view');
+        if(view){
+          if(phoneView()){
+            orbitGoTo(sector);
+          }else{
+            const width=sector.id==='front'?$('.orbit-cockpit',view)?.offsetWidth||1180:1180;
+            const fit=Math.min(1,(view.clientWidth-8)/Math.max(1,width));
+            const scale=orbitZoom(),mid=(view.scrollLeft+view.clientWidth/2)/scale;
+            const target=sector.x+Math.round((mid-sector.x)/orbitSize)*orbitSize;
+            setOrbitZoom(view,fit,view.clientWidth/2,target);
+          }
+          window.scrollTo(0,0);
+          $('.hb-return')?.focus({preventScroll:true});
+        }
+        break;
+      }
+      orbitGoTo(sector); break;
+    }
     case 'orbit-fit': {
       const view=$('.orbit-view');
       if(view){
@@ -1286,6 +1331,7 @@ document.addEventListener('click',async e=>{
       break;
     case 'orbit-choose':
       if(!Object.hasOwn(orbitWidgets,arg)) break;
+      if(bridgeDocked())bridgeOpen=true;
       orbitEdit=true;
       orbitPlace=arg;
       layer.close();
