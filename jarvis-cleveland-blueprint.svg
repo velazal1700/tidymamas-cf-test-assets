@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" role="img" aria-label="3D Cleveland, Ohio blueprint showing Lake Erie, the Cuyahoga River and downtown landmarks">
+  <defs>
+    <clipPath id="desk">
+      <path d="M378 669H1296L1482 730 1235 769H437L190 731Z"/>
+    </clipPath>
+    <pattern id="grid" width="20" height="8" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V8" fill="none" stroke="#5cd7ff" stroke-opacity=".24" stroke-width=".75"/>
+    </pattern>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#082849"/>
+      <stop offset="1" stop-color="#0a3158"/>
+    </linearGradient>
+    <linearGradient id="front" x2="0" y2="1">
+      <stop stop-color="#165994" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#0a2b55" stop-opacity=".97"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2="0">
+      <stop stop-color="#0b3867"/>
+      <stop offset="1" stop-color="#1285ae"/>
+    </linearGradient>
+    <g id="block" stroke="#7cecff" stroke-width=".85" stroke-linejoin="round">
+      <path d="M0 0 17 4V-20L0-24Z" fill="url(#front)"/>
+      <path d="m17 4 10-7v-24l-10 7Z" fill="url(#side)"/>
+      <path d="m0-24 10-7 17 4-10 7Z" fill="#1c6f9b"/>
+      <path d="m4-18 9 2m-9 4 9 2m-9 4 9 2m7-13 5-4m-5 10 5-4m-5 10 5-4" fill="none" stroke="#b2f5ff" stroke-opacity=".65"/>
+    </g>
+  </defs>
+  <g clip-path="url(#desk)">
+    <path fill="url(#paper)" d="M180 660H1490V775H180Z"/>
+    <path fill="url(#grid)" d="M180 660H1490V775H180Z"/>
+    <path fill="#14729b" fill-opacity=".36" stroke="#5ad5ff" stroke-width="1.3"
+      d="M374 666H1310L1232 681 1095 688 1018 695 968 695 946 700 882 702 853 697 824 702 788 699 756 704 717 702 689 708 648 709 621 716 562 720 508 728 260 737Z"/>
+    <g fill="none" stroke="#84e5ff" stroke-width=".8" opacity=".72">
+      <path d="M448 748 545 732 670 718 751 718 850 708 961 708 1023 701 1180 698 1251 689M451 757l126-16 104-14 92 1 85-12 114 1 95-9 140-4 79-13M551 766l134-24 110-4 74-15 110 3 103-11 151-2 86-14M708 770l66-24 128-15 88 6 105-15 213-3M775 768l61-14 75-13 92 4 106-15 123 1 126-10M909 759l102-6 104-15 137 2 127-16"/>
+      <path d="m565 724 50 38m2-44 52 38m1-40 45 31m5-36 40 30m6-35 39 31m9-32 40 21m19-26 25 28m45-26 10 31m23-34 17 43m20-46 26 48m7-51 25 42m9-47 29 45m20-48 26 47m13-49 30 43m16-47 34 42m6-44 44 38"/>
+      <path stroke="#9ff1ff" stroke-width="1.5" d="M363 752q165 1 319-18l85-5 95-15 159 5 151-24m-452 72q113-19 185-21l109 5 156-13 140-1"/>
+    </g>
+    <path d="M754 703c0 7 29 8 41 11s-47 7-38 14 66 4 76 9-44 9-26 18 52 4 61 15"
+      fill="none" stroke="#35b9ee" stroke-width="5"/>
+    <path d="M754 703c0 7 29 8 41 11s-47 7-38 14 66 4 76 9-44 9-26 18 52 4 61 15"
+      fill="none" stroke="#b8f1ff" stroke-width=".9"/>
+    <g fill="#ddf9ff" font-family="monospace" font-weight="700">
+      <text x="535" y="698" font-size="12" letter-spacing="4">LAKE ERIE</text>
+      <text x="752" y="764" font-size="16" letter-spacing="3">CLEVELAND, OH</text>
+      <g font-size="9" style="paint-order:stroke;stroke:#082849;stroke-width:2px">
+        <text x="1013" y="693">BURKE LAKEFRONT</text>
+        <text x="1005" y="707">NORTH COAST HARBOR</text>
+        <text x="859" y="724">PUBLIC SQUARE</text>
+        <text x="681" y="747">THE FLATS</text>
+        <text x="990" y="759">CUYAHOGA RIVER</text>
+      </g>
+    </g>
+    <g fill="#c4f9ff">
+      <circle cx="1040" cy="696" r="2"/>
+      <circle cx="918" cy="705" r="2"/>
+      <circle cx="854" cy="721" r="2"/>
+      <circle cx="741" cy="737" r="2"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#78dfff" stroke-opacity=".52">
+    <ellipse cx="867" cy="721" rx="69" ry="14"/>
+    <ellipse cx="867" cy="721" rx="79" ry="18" stroke-dasharray="3 3"/>
+    <path d="m805 729 64 13 111-22m-130 6 33 7 91-22" stroke-dasharray="3 2"/>
+  </g>
+  <g>
+    <use href="#block" transform="translate(811 715) scale(.74)"/>
+    <use href="#block" transform="translate(892 711) scale(.83)"/>
+    <use href="#block" transform="translate(790 732) scale(.69)"/>
+    <use href="#block" transform="translate(909 728) scale(.72)"/>
+    <use href="#block" transform="translate(948 719) scale(.6)"/>
+    <use href="#block" transform="translate(919 704) scale(.58)"/>
+  </g>
+  <g transform="translate(846 716)" stroke="#a6f3ff" stroke-linejoin="round">
+    <title>Terminal Tower</title>
+    <path d="m-14 3 21 5 17-10-20-4Z" fill="#14688f" fill-opacity=".76"/>
+    <path d="M0 0 14 3V-29l-3-3v-12l-4-3v-10l-4-4-3 6v9l-3 5v10l-3 3v27Z" fill="url(#front)"/>
+    <path d="m14 3 8-5v-32l-3-3v-12l-4-2v-9l-4-4-8 3 4 4v10l4 3v12l3 3Z" fill="url(#side)"/>
+    <path d="m3-61 8-3v-10m-13 47 12 3m-12 5 12 3m-12 5 12 3m-7-34 5 1m-5-10 5 1" fill="none"/>
+  </g>
+  <g transform="translate(877 716)" stroke="#a6f3ff" stroke-linejoin="round">
+    <title>Key Tower</title>
+    <path d="m-9 4 29 6 17-11-29-5Z" fill="#14688f" fill-opacity=".76"/>
+    <path d="M0 0 18 4v-73L9-81 0-73Z" fill="url(#front)"/>
+    <path d="m18 4 10-7v-73l-9-10-10 5 9 12Z" fill="url(#side)"/>
+    <path d="m19-86 1-9M6-65v57m6-55v58m11-63v59M2-57l14 4m-14 8 14 4m-14 8 14 4m-14 8 14 4" fill="none" stroke-opacity=".76"/>
+  </g>
+  <g transform="translate(963 700)" stroke="#9beeff" stroke-linejoin="round">
+    <title>Rock and Roll Hall of Fame</title>
+    <path d="M0 0 15 3 39-1 29-6Z" fill="#12668c"/>
+    <path d="m2 0 14-24 14 26Z" fill="url(#front)"/>
+    <path d="m16-24 10 5L38-1 30 2Z" fill="url(#side)"/>
+    <path d="m7-7 19 2m-14-9 8 2m-4-12 3 25" fill="none" stroke-opacity=".65"/>
+  </g>
+  <path d="M378 669H1296L1482 730 1235 769H437L190 731Z" fill="none" stroke="#6fe7ff" stroke-width="1.5"/>
+</svg>

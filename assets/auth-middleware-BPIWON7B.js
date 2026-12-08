@@ -1,1 +1,0 @@
-import{_t as e}from"./index-DpvXYaBC.js";var t=e({type:`function`});export{t};

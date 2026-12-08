@@ -1,7 +1,0 @@
-# Holographic sector upgrade — Muse review
-
-Based on the owner-supplied design paste. The pasted JS was incomplete (HTML/SVG fragments removed, invalid ternary, inactive queue tabs); this commit preserves the working GitHub definitions, exports, module detail/calculator, orbit coordinates and command fabric. The five sector layouts have upgraded headers, actual source status, live-data KPI cards, layered SVG using existing jarvis-bloom, distinct sector visuals, responsive controls, functional queue filters and diagnostics. Only real forecast series are graphed. No fake bars, invented activity statuses, or automatic connection/mission claims.
-
-The existing app.js, orbit-system.js, owner demo-data.js, app server and companion are untouched. SW cache version bumped only. Connector state must still be supplied by Muse through authenticated ownerData exports. Do not attach arbitrary functions to the imported ES-module namespace; export the functions from Muse's owner data module. Never mark all sources connected simply because the bridge responds. The existing handoff contract remains authoritative.
-
-QA: signed-in phone/desktop, all five sector tabs and diagnostics, actual/zero/missing feed values, source refresh preserving heading and tab choice, existing command fabric and widget controls, mission creation (not automatic launch), Muse form, calculator, map-edge pinch, one scroller, offline cache and owner lock. Source review only; no runtime/browser, build, lint, install or deployment performed. Existing 47-page design PDF is an earlier snapshot.
