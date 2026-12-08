@@ -35,8 +35,7 @@ export function renderCoreDesktop(owner,{click,icon,escape},{atlas,attention,onl
     row('dock-voice','mic','Voice command','')+
     row('detail:business/bookings','calendar','Open schedule','')+
     row('detail:search','search','Search Jarvis','')+
-    row('detail:orbit-system/front/sources','settings','Source diagnostics','')+
-    row('detail:activation-center','settings','Activation center','Fill blanks and review sources'));
+    row('detail:orbit-system/front/sources','settings','Source diagnostics',''));
   const commands=panel('Command shortcuts',
     row('detail:command','terminal','Command console','Type or review commands')+
     row('orbit-sector:nexus','activity','Nexus','Intelligence desktop')+

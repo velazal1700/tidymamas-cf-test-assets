@@ -1,6 +1,5 @@
 import {renderCoreDesktop} from './core-desktop.js';
 import {createWorkbenches} from './orbit-workbench.js';
-import {createActivationCenter} from './orbit-activation.js';
 import {bindInstruments,instrumentPanel,instrumentAction,bindInstrumentPanel} from './orbit-instruments.js';
 import {workspaces,business,icons} from './data.js';
 import {renderScene,screenNames as appThemes,businessNames as bizThemes} from './scenes.js';
@@ -11,7 +10,6 @@ const {records,live}=ownerData;
 const sectorUI=()=>({click,icon,escape});
 const orbitSystem=createOrbitSystem({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),announce:message=>notify(message)});
 const workbenches=createWorkbenches({owner:ownerData,definitions,sectors,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),notify:message=>notify(message),offline:()=>offline()});
-const activation=createActivationCenter({owner:ownerData,sectors,definitions,getFeed,ui:sectorUI,open:(id,refresh)=>detail(id,refresh),loadRecords:id=>workbenches.action('wb-load',id),notify});
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $('#app'), layer = $('#layer'), toast = $('#toast');
@@ -156,7 +154,7 @@ const descriptions = {
 };
 function workspacePage() {
   const ws = state.ws;
-  const extra = ws==='setup'?click('detail:activation-center','Open activation center','primary'):ws==='capital'?forecast():ws==='operations'?routeForecast():ws==='intelligence'?alertWidget():ws==='muse'?'<div class="detail-stack">'+click('detail:orbit-module/muse','Inspect Muse connection','mini')+commandForm()+'</div>':ws==='command'?commandForm():ws==='settings'?preferences():'';
+  const extra = ws==='setup'?'':ws==='capital'?forecast():ws==='operations'?routeForecast():ws==='intelligence'?alertWidget():ws==='muse'?'<div class="detail-stack">'+click('detail:orbit-module/muse','Inspect Muse connection','mini')+commandForm()+'</div>':ws==='command'?commandForm():ws==='settings'?preferences():'';
   return '<div class="workspace-grid"><section class="glass workspace-intro"><span class="eyebrow"><i class="signal"></i> '+status()+'</span><h2>'+label(ws)+'</h2><p>'+descriptions[ws]+'</p></section>' +extra+workbenches.directory(ws)+(records[ws]?'<section class="glass record-widget">'+titlebar(label(ws)+' activity','Workspace records',click('detail:workspace/'+ws,'Full view '+arrow,'mini open-widget'))+listRows(ws)+'</section>':'')+'</div>';
 }
 const appearancePresets={
@@ -1034,7 +1032,7 @@ function preferences() {
   // Search, voice, Widgets and the view controls — are relocated into the
   // Room controls group below, reusing the exact same data-actions, so the
   // global dispatcher drives them unchanged from Settings.
-  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+click('detail:instrument-layout','Instrument customization','mini')+click('detail:activation-center','First-time setup / activation center','mini')+
+  return '<section class="detail-stack">'+setting('motion','Motion and touch parallax','Ambient animation and pointer movement',state.motion)+setting('haptic','Haptic micro-detents','Vibrate on supported devices',state.haptic)+setting('offline','Offline preview','Read-only preview; no queued server changes',state.offline)+click('tilt','Enable device tilt','mini')+click('detail:instrument-layout','Instrument customization','mini')+
   '<h3>Room controls</h3><div class="chips">'+
   click('detail:search',icon('search',15)+' Search Jarvis','mini')+
   click('dock-voice',icon('mic',15)+' Talk to Jarvis','mini')+
@@ -1076,7 +1074,7 @@ const sectorName=id=>{
 };
 function searchItems(){
   const desktops=sectors.map(s=>({title:sectorName(s.id),type:'Desktop',action:'orbit-sector:'+s.id}));
-  const modules=[{title:'JARVIS Activation Center',type:'Setup',action:'detail:activation-center'},...Object.entries(definitions).map(([id,[title]])=>({title,type:'Module',action:'detail:orbit-module/'+id}))];
+  const modules=[...Object.entries(definitions).map(([id,[title]])=>({title,type:'Module',action:'detail:orbit-module/'+id}))];
   const shared=[...ownerData.orbitRecords.values()].map(r=>({title:r.title,type:r.summary,action:'detail:orbit-record/'+encodeURIComponent(r.id)}));
   return [...desktops,...modules,...shared];
 }
@@ -1110,9 +1108,7 @@ function detail(id,refresh=false) {
   if(ownerData.ownerLocked())return;
   const [key,sub,index] = id.split('/');
   let title = '', content = '';
-  if(key==='activation-center') {
-    ({title,content}=activation.detail());
-  } else if(key==='search') {
+  if(key==='search') {
     title='Search Jarvis';
     content='<div class="orbit-search"><label>Desktops, modules, and owner records<input type="search" data-jarvis-search placeholder="Search Jarvis" value="'+escape(searchQuery)+'"></label><div class="orbit-search-results"></div><p role="status" class="muted" data-search-status></p></div>';
   } else if(key==='attention') {
@@ -1241,7 +1237,6 @@ document.addEventListener('click',async e=>{
   const [kind,...args]=button.dataset.action.split(':');
   const arg=args.join(':');
   if(kind!=='voice') detent();
-  if(kind.startsWith('activation-')){await activation.action(kind,arg);return;}
   if(kind.startsWith('wb-')){await workbenches.action(kind,arg);return;}
   if(kind.startsWith('ji-')){if(instrumentAction(kind,arg)){render();if(layer.open)detail('instrument-layout',true);}return;}
   switch(kind) {
@@ -1546,9 +1541,9 @@ if('serviceWorker' in navigator) {
 sampleSignals();
 fromURL();
 ownerData.startOwnerRefresh();
-// First prompt follows the authenticated dashboard boot; defer until the initial
-// bridge attempt completes, without blocking the dashboard on unavailable providers.
-ownerData.refreshOrbitData().catch(()=>{}).finally(()=>{if(!document.hidden)activation.firstRun();});
+// Kick off the initial bridge attempt without blocking the dashboard on
+// unavailable providers.
+ownerData.refreshOrbitData().catch(()=>{});
 flush();
 const whileVisible=fn=>()=>{if(!document.hidden&&!ownerData.ownerLocked())fn();};
 setInterval(whileVisible(()=>{updateAtlasClock();orbitUpdateReadings();refreshSectors();}),1000);

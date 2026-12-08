@@ -14,7 +14,6 @@
 .orbit-room[data-layout="stacked"] .md-kpi-strip,.orbit-room[data-layout="stacked"] .md-bottom-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .orbit-room[data-layout="stacked"] .md-bottom-strip{flex-wrap:wrap}
 
-.activation-list{display:grid;gap:7px}.activation-list .expanded-row{flex-wrap:wrap;align-items:flex-start}.activation-list .expanded-row>div:first-child{flex:1 1 200px}.activation-center progress{width:100%;height:9px;accent-color:#38bdf8}.activation-list small{display:block;color:#9fcfe8}.activation-list p{margin:4px 0;font-size:12px}.activation-center .chips{flex-wrap:wrap}
 
 /* Full View only. The room and its Settings controls use the existing shell. */
 .wb-page{gap:14px;padding-bottom:4px}
