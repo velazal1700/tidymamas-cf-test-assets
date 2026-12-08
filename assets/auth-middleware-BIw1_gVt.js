@@ -1,0 +1,1 @@
+import{_t as e}from"./index-B3qS-PVj.js";var t=e({type:`function`});export{t};
