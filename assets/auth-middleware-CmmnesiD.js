@@ -1,0 +1,1 @@
+import{Yt as e}from"./index-C_0RQeS6.js";var t=e({type:`function`});export{t};
