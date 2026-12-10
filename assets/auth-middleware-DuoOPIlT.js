@@ -1,1 +1,0 @@
-import{Yt as e}from"./index-CHepXSmT.js";var t=e({type:`function`});export{t};
