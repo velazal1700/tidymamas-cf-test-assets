@@ -1,1 +1,0 @@
-import{Yt as e}from"./index-Cx3WZ_Nb.js";var t=e({type:`function`});export{t};
