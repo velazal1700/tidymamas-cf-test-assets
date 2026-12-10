@@ -1,0 +1,1 @@
+import{Yt as e}from"./index-C7-j-9uf.js";var t=e({type:`function`});export{t};
