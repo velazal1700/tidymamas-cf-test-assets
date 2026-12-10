@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-hePW80VL.js";import{n as t,t as n}from"./createServerFn-Bk23-1SV.js";var r=e({getCityHistory:()=>i}),i=n({method:`GET`}).handler(t(`34eab0eaa1c0956621590a33b7830ba0433f3dd0648d69cee5094fae99e76bed`));export{i as n,r as t};

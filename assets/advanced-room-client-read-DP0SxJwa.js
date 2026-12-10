@@ -1,1 +1,0 @@
-import{n as e}from"./city-history.functions-CqfEfpCc.js";async function t(){return(await e()).clients.map(e=>({id:e.id,name:e.name,bookings:e.rows.map(e=>({id:e.id,date:e.date,service:e.service}))}))}export{t as readClientRelationships};

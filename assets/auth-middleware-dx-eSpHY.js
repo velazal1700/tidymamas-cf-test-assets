@@ -1,1 +1,0 @@
-import{Yt as e}from"./index-CYJLVVBN.js";var t=e({type:`function`});export{t};
