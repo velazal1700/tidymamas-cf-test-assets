@@ -1,1 +1,0 @@
-import{Yt as e}from"./index-DRNdpa1U.js";var t=e({type:`function`});export{t};
