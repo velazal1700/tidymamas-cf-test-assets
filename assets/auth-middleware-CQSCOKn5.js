@@ -1,1 +1,0 @@
-import{St as e}from"./index-BALC68v1.js";var t=e({type:`function`});export{t};

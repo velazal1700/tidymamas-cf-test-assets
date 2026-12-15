@@ -1,0 +1,1 @@
+import{St as e}from"./index-C25qaAHk.js";var t=e({type:`function`});export{t};
