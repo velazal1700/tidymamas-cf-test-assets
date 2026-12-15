@@ -1,1 +1,0 @@
-import{St as e}from"./index-C-cbK_kg.js";var t=e({type:`function`});export{t};
