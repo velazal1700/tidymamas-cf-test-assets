@@ -1,1 +1,0 @@
-import{St as e}from"./index-3RuToY_M.js";var t=e({type:`function`});export{t};
