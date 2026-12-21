@@ -1,1 +1,0 @@
-import{Ct as e}from"./index-CDKxipE3.js";var t=e({type:`function`});export{t};

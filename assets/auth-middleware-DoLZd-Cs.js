@@ -1,1 +1,0 @@
-import{Ct as e}from"./index-BXgKO5EX.js";var t=e({type:`function`});export{t};

@@ -1,0 +1,1 @@
+import{Et as e}from"./index-BPqYHj6r.js";var t=e({type:`function`});export{t};
