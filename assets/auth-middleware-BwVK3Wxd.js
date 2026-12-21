@@ -1,0 +1,1 @@
+import{Et as e}from"./index-CAMWli8T.js";var t=e({type:`function`});export{t};
