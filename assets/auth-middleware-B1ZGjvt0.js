@@ -1,0 +1,1 @@
+import{Et as e}from"./index-Cg0mWIsE.js";var t=e({type:`function`});export{t};
