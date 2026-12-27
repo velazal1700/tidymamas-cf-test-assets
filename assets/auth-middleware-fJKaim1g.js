@@ -1,1 +1,0 @@
-import{Ot as e}from"./index-DWF8K3du.js";var t=e({type:`function`});export{t};
