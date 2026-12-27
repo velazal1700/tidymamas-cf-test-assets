@@ -1,0 +1,29 @@
+{
+  "id": "/employee",
+  "background_color": "#F4F5F6",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "src": "/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "180x180",
+      "src": "/apple-touch-icon.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "TidyMamas Employee HQ",
+  "scope": "/employee",
+  "short_name": "Employee HQ",
+  "start_url": "/employee",
+  "theme_color": "#F4F5F6",
+  "lang": "en-US",
+  "description": "Your assigned cleans, job clock, checklists and earnings."
+}

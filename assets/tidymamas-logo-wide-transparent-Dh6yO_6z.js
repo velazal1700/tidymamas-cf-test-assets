@@ -1,0 +1,1 @@
+var e=`/assets/tidymamas-logo-wide-transparent-X9CzGnHY.png`;export{e as t};
