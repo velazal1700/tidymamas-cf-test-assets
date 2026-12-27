@@ -1,1 +1,0 @@
-import{Ot as e}from"./index-TnUTTXGQ.js";var t=e({type:`function`});export{t};

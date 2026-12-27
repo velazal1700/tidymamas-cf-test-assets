@@ -1,1 +1,0 @@
-import{Ot as e}from"./index-7mZH_ByV.js";var t=e({type:`function`});export{t};
